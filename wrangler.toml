@@ -1,0 +1,15 @@
+name = "wishnova"
+main = "worker.js"
+compatibility_date = "2026-12-17"
+workers_dev = true
+
+[assets]
+directory = "."
+binding = "ASSETS"
+run_worker_first = ["/api/*"]
+not_found_handling = "single-page-application"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "wishnova-db"
+database_id = "fe65315e-5bf3-47b8-b5c0-98c5e3b94d94"

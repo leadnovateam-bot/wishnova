@@ -5531,11 +5531,7 @@
   $('btnFinalPlayPause').addEventListener('click', () => { state.isPlaying = !state.isPlaying; $('btnFinalPlayPause').textContent = state.isPlaying ? tr().pause : tr().play; renderCard(); syncAudio(); });
   $('btnFinalReplay').addEventListener('click', () => { startFinalPlayback(); });
   $('btnTopReplay').addEventListener('click', () => { startFinalPlayback(); });
-  $('btnTopShare').addEventListener('click', () => {
-    $('shareLinkInput').value = getShareUrl();
-    setShareTab('now');
-    $('shareModal').classList.add('visible');
-  });
+  $('btnTopShare').addEventListener('click', () => { prepareShareModalAndSave(); });
   $('btnFinalMakeOwn').addEventListener('click', () => {
     document.body.classList.remove('receiver-mode', 'preview-mode');
     closeFullscreen();
@@ -5544,7 +5540,111 @@
 
   /* ===== UNIVERSAL 3-LINE SHARE + SCHEDULE SHARE ===== */
   const SCHED_KEY = 'leadnova_scheduled_shares_v1';
+  let _lastSavedCardUrl = null;
+  let _lastSavedCardSig = '';
+  let _savingCardPromise = null;
+
+  function buildCardSharePayload() {
+    return {
+      lang: state.lang,
+      themeOn: !!state.themeOn, themeId: state.themeId,
+      to: (state.to || '').trim().slice(0, 60),
+      from: (state.from || '').trim().slice(0, 60),
+      msg: (state.msg || '').trim().slice(0, 300),
+      textOn: !!state.textOn, fontIdx: state.fontIdx || 0, fontWidth: state.fontWidth || 100,
+      fontHeight: state.fontHeight || 100, fontColor: state.fontColor || '', textAnimId: state.textAnimId,
+      txtBgOn: !!state.txtBgOn, txtBgStyle: state.txtBgStyle, txtBgColor: state.txtBgColor,
+      txtBgPad: state.txtBgPad, txtBgInt: state.txtBgInt,
+      captionOn: !!state.captionOn, caption: (state.caption || '').trim().slice(0, 200),
+      capFontIdx: state.capFontIdx || 0, capColor: state.capColor || '#ffffff', capSize: state.capSize || 16,
+      capX: state.capX || 0, capY: state.capY ?? 82, capInAnim: state.capInAnim, capOutAnim: state.capOutAnim,
+      capBgOn: !!state.capBgOn, capBgStyle: state.capBgStyle, capBgColor: state.capBgColor,
+      capBgPad: state.capBgPad, capBgInt: state.capBgInt,
+      cRatioOn: !!state.cRatioOn, canvasRatio: state.canvasRatio, canvasFreeW: state.canvasFreeW, canvasFreeH: state.canvasFreeH,
+      pFitOn: !!state.pFitOn, photoFit: state.photoFit, photoZoom: state.photoZoom, photoPanX: state.photoPanX || 0, photoPanY: state.photoPanY || 0,
+      pMotionOn: !!state.pMotionOn, photoMotion: state.photoMotion,
+      pFilterOn: !!state.pFilterOn, photoFilter: state.photoFilter, photoFilterInt: state.photoFilterInt,
+      pShapeOn: !!state.pShapeOn, photoShape: state.photoShape,
+      pFrameOn: !!state.pFrameOn, photoFrame: state.photoFrame,
+      fxOn: !!state.fxOn, fx: state.fx, fxDensity: state.fxDensity, fxSpeed: state.fxSpeed,
+      stickersOn: !!state.stickersOn, stickerGlyph: state.stickerGlyph, stickerAnim: state.stickerAnim,
+      stickerSize: state.stickerSize, stkX: state.stkX, stkY: state.stkY,
+      revealOn: !!state.revealOn, revealDesign: state.revealDesign, revealStyle: state.revealStyle,
+      revealAnim: state.revealAnim, revealSpeed: state.revealSpeed, revealWidth: state.revealWidth,
+      revealHeight: state.revealHeight, revealElem: state.revealElem,
+      adjOn: !!state.adjOn, adjFilterId: state.adjFilterId, adjFilterInt: state.adjFilterInt,
+      adjBright: state.adjBright, adjContrast: state.adjContrast, adjSat: state.adjSat,
+      adjWarm: state.adjWarm, adjHigh: state.adjHigh, adjShad: state.adjShad,
+      adjSharp: state.adjSharp, adjHue: state.adjHue, adjBlur: state.adjBlur,
+      adjFade: state.adjFade, adjVig: state.adjVig, adjGrain: state.adjGrain
+    };
+  }
+
+  function compressPhotoForD1() {
+    try {
+      if (state.mediaType !== 'photo' || !mediaImg || !mediaImg.complete || !mediaImg.naturalWidth) return null;
+      const maxDim = 900;
+      let w = mediaImg.naturalWidth, h = mediaImg.naturalHeight;
+      if (w > maxDim || h > maxDim) {
+        const s = maxDim / Math.max(w, h);
+        w = Math.round(w * s); h = Math.round(h * s);
+      }
+      const c = document.createElement('canvas');
+      c.width = w; c.height = h;
+      const ctx = c.getContext('2d');
+      ctx.drawImage(mediaImg, 0, 0, w, h);
+      let q = 0.72;
+      let out = c.toDataURL('image/jpeg', q);
+      while (out.length > 680000 && q > 0.35) {
+        q -= 0.1;
+        out = c.toDataURL('image/jpeg', q);
+      }
+      return out.length <= 740000 ? out : null;
+    } catch (_) { return null; }
+  }
+
+  async function saveCardToD1() {
+    if (!window.location.href.startsWith('http')) return getShareUrl();
+    const card = buildCardSharePayload();
+    const mediaKey = state.mediaType === 'photo' ? (state.mediaUrl || '') : '';
+    const sig = JSON.stringify(card) + '|' + mediaKey;
+    if (_lastSavedCardUrl && _lastSavedCardSig === sig) return _lastSavedCardUrl;
+    if (_savingCardPromise) return _savingCardPromise;
+    _savingCardPromise = (async () => {
+      try {
+        const media_data = compressPhotoForD1();
+        const res = await fetch('/api/save-card', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ card, media_data })
+        });
+        if (!res.ok) return getShareUrl();
+        const data = await res.json();
+        if (data && data.ok && data.url) {
+          _lastSavedCardUrl = data.url;
+          _lastSavedCardSig = sig;
+          return data.url;
+        }
+      } catch (_) {}
+      finally { _savingCardPromise = null; }
+      return getShareUrl();
+    })();
+    return _savingCardPromise;
+  }
+
+  async function prepareShareModalAndSave() {
+    $('shareLinkInput').value = _lastSavedCardUrl || getShareUrl();
+    setShareTab('now');
+    $('shareModal').classList.add('visible');
+    const input = $('shareLinkInput');
+    const prevVal = input.value;
+    input.value = state.lang === 'bn' ? 'লিঙ্ক তৈরি হচ্ছে...' : (state.lang === 'hi' ? 'लिंक बन रहा है...' : 'Saving link...');
+    const savedUrl = await saveCardToD1();
+    input.value = savedUrl || prevVal;
+  }
+
   function getShareUrl() {
+    if (_lastSavedCardUrl) return _lastSavedCardUrl;
     try {
       const base = window.location.href.startsWith('http') ? window.location.href : 'https://leadnova.app/';
       const u = new URL(base);
@@ -5672,15 +5772,11 @@
   }
   setInterval(() => { if (!document.hidden) checkDueSchedules(); }, 15000);
 
-  $('btnFinalShare').addEventListener('click', () => {
-    $('shareLinkInput').value = getShareUrl();
-    setShareTab('now');
-    $('shareModal').classList.add('visible');
-  });
+  $('btnFinalShare').addEventListener('click', () => { prepareShareModalAndSave(); });
   $('tabShareNow').addEventListener('click', () => setShareTab('now'));
   $('tabShareSched').addEventListener('click', () => setShareTab('sched'));
   $('btnCloseShare').addEventListener('click', () => $('shareModal').classList.remove('visible'));
-  $('btnShareWA').addEventListener('click', () => window.open('https://wa.me/?text=' + encodeURIComponent(buildThreeLine()), '_blank', 'noopener'));
+  $('btnShareWA').addEventListener('click', async () => { const u = await saveCardToD1(); $('shareLinkInput').value = u; window.open('https://wa.me/?text=' + encodeURIComponent(buildThreeLine()), '_blank', 'noopener'); });
   async function copyTextSafe(text) {
     if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
       try { await navigator.clipboard.writeText(text); return true; } catch (_) {}
@@ -5696,7 +5792,7 @@
     } catch (_) { return false; }
   }
   $('btnShareNative').addEventListener('click', async () => {
-    const url = getShareUrl();
+    const url = await saveCardToD1(); $('shareLinkInput').value = url;
     if (navigator.share) {
       navigator.share({ title: 'LeadNova Studio', text: buildShareTextOnly(), url }).catch(() => {});
     } else {
@@ -5705,6 +5801,7 @@
     }
   });
   $('btnShareCopy').addEventListener('click', async () => {
+    const u = await saveCardToD1(); $('shareLinkInput').value = u;
     const ok = await copyTextSafe(buildThreeLine());
     if (ok) {
       $('btnShareCopy').textContent = tr().copied;
@@ -5765,10 +5862,40 @@
   }
 
   // Direct Receiver Fullscreen Mode when shared link (?view=1) is opened!
-  if (new URLSearchParams(window.location.search).get('view') === '1') {
+  const _initCardId = (new URLSearchParams(window.location.search).get('card') || '').trim();
+  if (!_initCardId && new URLSearchParams(window.location.search).get('view') === '1') {
     document.body.classList.add('receiver-mode');
     openFullscreen(true); startFinalPlayback();
   }
+  // Load shared card from Cloudflare D1 if ?card=<ID> is present
+  (async () => {
+    try {
+      const _cid = (new URLSearchParams(window.location.search).get('card') || '').trim();
+      if (!_cid || !/^[a-zA-Z0-9_-]{4,24}$/.test(_cid)) return;
+      document.body.classList.add('receiver-mode');
+      const res = await fetch('/api/card/' + encodeURIComponent(_cid));
+      if (!res.ok) return;
+      const data = await res.json();
+      if (!data || !data.ok || !data.card) return;
+      Object.assign(state, data.card);
+      if (data.media_data && data.media_data.startsWith('data:image/')) {
+        state.mediaType = 'photo';
+        state.mediaUrl = data.media_data;
+        mediaImg.src = data.media_data;
+      } else if (data.media_url && data.media_url.startsWith('https://')) {
+        state.mediaType = 'photo';
+        state.mediaUrl = data.media_url;
+        mediaImg.src = data.media_url;
+      }
+      _lastSavedCardUrl = window.location.href;
+      renderCard(true);
+      renderControls();
+      initParticles();
+      openFullscreen(true);
+      startFinalPlayback();
+    } catch (_) {}
+  })();
+
   /* ===== DESKTOP KEYBOARD SHORTCUTS (WINDOWS / MAC, ZERO MOBILE IMPACT) ===== */
   document.addEventListener('keydown', e => {
     const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
