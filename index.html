@@ -1520,7 +1520,7 @@ try {
   <div class="curtain-from" id="curtainFrom"></div>
   <button type="button" class="curtain-play-btn" id="btnCurtainPlay"><span class="pi"></span><span id="curtainBtnText">Tap to Open</span></button>
   <div class="curtain-sub" id="curtainSub"></div>
-  <div style="position:absolute;right:10px;bottom:6px;font-size:11px;opacity:.5">v8</div>
+  <div style="position:absolute;right:10px;bottom:6px;font-size:11px;opacity:.5">v9</div>
 </div>
 <script>
 (function () {
@@ -2666,19 +2666,14 @@ try {
   <div class="modal-screen dialog-modal" id="shareModal">
     <div class="confirm-box" style="max-width:348px;">
       <div class="promo-title" data-i18n="shareTitle">Share or Reminder</div>
-      <div class="share-tabs">
-        <button type="button" class="share-tab-btn active" id="tabShareNow" data-i18n="tabShareNow">📤 Share Now</button>
-        <button type="button" class="share-tab-btn" id="tabShareSched" data-i18n="tabShareSched">⏰ Reminder</button>
-      </div>
 
       <div class="share-pane active" id="paneShareNow">
-        <div class="promo-desc" data-i18n="shareDesc">Share your pure card link anywhere or copy it.</div>
         <input class="share-link-box" id="shareLinkInput" type="text" readonly>
         <div class="share-grid">
           <button type="button" class="share-opt-btn wa" id="btnShareWA">💬 WhatsApp</button>
-          <button type="button" class="share-opt-btn" id="btnShareCopy" data-i18n="copyLink">📋 Copy Link</button>
+          <button type="button" class="share-opt-btn" id="btnShareNative" style="display:inline-flex;align-items:center;justify-content:center;gap:6px;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg><span>Share</span></button>
         </div>
-        <button type="button" class="share-opt-btn" id="btnShareNative" style="width:100%;" data-i18n="moreApps">📤 Share (All Apps)</button>
+        <button type="button" class="share-opt-btn" id="tabShareSched" style="width:100%;" data-i18n="tabShareSched">⏰ Reminder</button>
       </div>
 
       <div class="share-pane" id="paneShareSched">
@@ -2691,6 +2686,7 @@ try {
         </div>
         <input class="sched-input" id="schedDateTime" type="datetime-local">
         <button type="button" class="share-opt-btn wa" id="btnSaveSchedule" style="width:100%;" data-i18n="saveSched">⏰ Save Reminder</button>
+        <button type="button" class="mini-reset" id="tabShareNow" style="width:100%; height:30px;">← Share</button>
         <div class="sched-list" id="schedList"></div>
       </div>
 
@@ -5743,7 +5739,7 @@ try {
   }
 
   function setShareBtnsBusy(busy) {
-    ['btnShareWA', 'btnShareCopy', 'btnShareNative', 'btnSaveSchedule'].forEach(id => {
+    ['btnShareWA', 'btnShareNative', 'tabShareSched', 'btnSaveSchedule'].forEach(id => {
       const b = $(id);
       if (b) b.disabled = !!busy;
     });
@@ -5815,8 +5811,8 @@ try {
     if (!window.location.href.startsWith('http')) return null;
     if (document.body.classList.contains('receiver-mode') && _lastSavedCardUrl) return _lastSavedCardUrl;
     const card = buildCardSharePayload();
-    const hasCov = !!state.coverDataUrl && ((state.mediaType === 'video' && state.vCoverOn) || (state.mediaType === 'photo' && state.pCoverOn));
-    const mediaKey = (state.mediaType !== 'none' ? (window._cldMediaUrl || state.mediaUrl || '') : '') + '|' + (hasCov ? (window._cldCoverUrl || state.coverDataUrl.slice(-48)) : 'nocov') + '|' + (state.audioMode || '') + '|' + (state.voiceUrl || '') + '|' + (state.customAudioName || '');
+    const hasCov = (!!state.coverDataUrl && ((state.mediaType === 'video' && state.vCoverOn) || (state.mediaType === 'photo' && state.pCoverOn))) || !!window._cldCoverUrl;
+    const mediaKey = (state.mediaType !== 'none' ? (window._cldMediaUrl || state.mediaUrl || '') : '') + '|' + (hasCov ? (window._cldCoverUrl || (state.coverDataUrl ? state.coverDataUrl.slice(-48) : 'cov')) : 'nocov') + '|' + (state.audioMode || '') + '|' + (state.voiceUrl || '') + '|' + (state.customAudioName || '');
     const sig = JSON.stringify(card) + '|' + mediaKey;
     if (_lastSavedCardUrl && _lastSavedCardSig === sig) return _lastSavedCardUrl;
     if (_savingCardPromise) return _savingCardPromise;
@@ -5830,7 +5826,7 @@ try {
         } else if (state.mediaType !== 'none' && !media_url && window._rawMediaFile) {
           tasks.push(uploadToCloudinary(window._rawMediaFile).then(u => { if (u) { window._cldMediaUrl = u; media_url = u; } }));
         }
-        const useCustomCover = !!state.coverDataUrl && ((state.mediaType === 'video' && state.vCoverOn) || (state.mediaType === 'photo' && state.pCoverOn));
+        const useCustomCover = (!!state.coverDataUrl && ((state.mediaType === 'video' && state.vCoverOn) || (state.mediaType === 'photo' && state.pCoverOn))) || !!window._cldCoverUrl;
         if (useCustomCover && !window._cldCoverUrl) {
           if (window._coverUploadPromise) {
             tasks.push(window._coverUploadPromise);
@@ -5893,17 +5889,7 @@ try {
 
   function getShareUrl() {
     if (_lastSavedCardUrl) return _lastSavedCardUrl;
-    try {
-      const base = window.location.href.startsWith('http') ? window.location.href : 'https://leadnova.app/';
-      const u = new URL(base);
-      u.searchParams.set('view', '1');
-      if ((state.to || '').trim()) u.searchParams.set('to', state.to.trim().slice(0, 32));
-      if ((state.from || '').trim()) u.searchParams.set('from', state.from.trim().slice(0, 32));
-      if ((state.msg || '').trim()) u.searchParams.set('msg', state.msg.trim().slice(0, 140));
-      if (state.themeId) u.searchParams.set('theme', state.themeId);
-      if (state.lang) u.searchParams.set('lang', state.lang);
-      return u.toString();
-    } catch (_) { return 'https://leadnova.app/?view=1'; }
+    try { return window.location.origin + '/'; } catch (_) { return ''; }
   }
   const shareCaption = () => (state.captionOn && (state.caption || '').trim()) ? state.caption.trim() : '';
   const buildThreeLine = (urlOverride) => (urlOverride || getShareUrl()).trim();
@@ -5920,8 +5906,8 @@ try {
   }
   function setShareTab(mode) {
     const isSched = mode === 'sched';
-    $('tabShareNow').classList.toggle('active', !isSched);
-    $('tabShareSched').classList.toggle('active', isSched);
+    if ($('tabShareNow')) $('tabShareNow').classList.toggle('active', !isSched);
+    if ($('tabShareSched')) $('tabShareSched').classList.toggle('active', isSched);
     $('paneShareNow').classList.toggle('active', !isSched);
     $('paneShareSched').classList.toggle('active', isSched);
     if (isSched) {
@@ -6024,7 +6010,6 @@ try {
   $('tabShareNow').addEventListener('click', () => setShareTab('now'));
   $('tabShareSched').addEventListener('click', () => setShareTab('sched'));
   $('btnCloseShare').addEventListener('click', () => $('shareModal').classList.remove('visible'));
-  $('btnShareWA').addEventListener('click', async () => { const u = await saveCardToD1(); if (!u) return saveFailed(); $('shareLinkInput').value = u; window.open('https://wa.me/?text=' + encodeURIComponent(buildThreeLine(u)), '_blank', 'noopener'); });
   async function copyTextSafe(text) {
     if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
       try { await navigator.clipboard.writeText(text); return true; } catch (_) {}
@@ -6039,24 +6024,53 @@ try {
       return !!ok;
     } catch (_) { return false; }
   }
-  $('btnShareNative').addEventListener('click', async () => {
-    const url = await saveCardToD1(); if (!url) return saveFailed(); $('shareLinkInput').value = url;
-    if (navigator.share) {
-      navigator.share({ url }).catch(() => {});
-    } else {
-      const ok = await copyTextSafe(buildThreeLine(url));
-      showToast(ok ? 'Copied link for sharing ✓' : 'Select link & copy manually');
+  $('btnShareWA').addEventListener('click', () => {
+    if (_lastSavedCardUrl) {
+      $('shareLinkInput').value = _lastSavedCardUrl;
+      window.open('https://wa.me/?text=' + encodeURIComponent(buildThreeLine(_lastSavedCardUrl)), '_blank', 'noopener');
+      return;
     }
+    setShareBtnsBusy(true);
+    saveCardToD1().then(u => {
+      setShareBtnsBusy(false);
+      if (!u) return saveFailed();
+      $('shareLinkInput').value = u;
+      window.open('https://wa.me/?text=' + encodeURIComponent(buildThreeLine(u)), '_blank', 'noopener');
+    });
   });
-  $('btnShareCopy').addEventListener('click', async () => {
-    const u = await saveCardToD1(); if (!u) return saveFailed(); $('shareLinkInput').value = u;
-    const ok = await copyTextSafe(buildThreeLine(u));
-    if (ok) {
-      $('btnShareCopy').textContent = tr().copied;
-      setTimeout(() => { $('btnShareCopy').textContent = tr().copyLink; }, 1600);
-    } else {
-      $('shareLinkInput').select();
-      showToast('Copy failed — tap link to copy');
+  $('btnShareNative').addEventListener('click', () => {
+    if (_lastSavedCardUrl) {
+      $('shareLinkInput').value = _lastSavedCardUrl;
+      if (navigator.share) {
+        navigator.share({ url: _lastSavedCardUrl }).catch(err => {
+          if (err && err.name !== 'AbortError') {
+            copyTextSafe(_lastSavedCardUrl).then(ok => showToast(ok ? 'Link copied ✓' : 'Tap link to copy'));
+          }
+        });
+      } else {
+        copyTextSafe(_lastSavedCardUrl).then(ok => showToast(ok ? 'Link copied ✓' : 'Tap link to copy'));
+      }
+      return;
+    }
+    setShareBtnsBusy(true);
+    saveCardToD1().then(u => {
+      setShareBtnsBusy(false);
+      if (!u) return saveFailed();
+      $('shareLinkInput').value = u;
+      if (navigator.share) {
+        navigator.share({ url: u }).catch(() => {
+          copyTextSafe(u).then(ok => showToast(ok ? 'Link copied ✓' : 'Tap link to copy'));
+        });
+      } else {
+        copyTextSafe(u).then(ok => showToast(ok ? 'Link copied ✓' : 'Tap link to copy'));
+      }
+    });
+  });
+  // Tapping the link box itself also copies the pure link cleanly!
+  $('shareLinkInput').addEventListener('click', () => {
+    const val = $('shareLinkInput').value;
+    if (val && val.startsWith('http')) {
+      copyTextSafe(val).then(ok => { if (ok) showToast(tr().copied || 'Copied ✓'); });
     }
   });
   document.querySelectorAll('[data-spreset]').forEach(btn => {

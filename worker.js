@@ -33,11 +33,11 @@ function makePosterUrl(mediaUrl, mediaType) {
   if (!mediaUrl || !mediaUrl.startsWith("https://")) return "";
   if (mediaUrl.includes("res.cloudinary.com/") && (mediaType === "video" || mediaUrl.includes("/video/upload/"))) {
     return mediaUrl
-      .replace("/video/upload/", "/video/upload/so_0,w_720,q_auto,f_jpg/")
+      .replace("/video/upload/", "/video/upload/so_0,w_640,q_auto:eco,f_jpg/")
       .replace(/\.(mp4|mov|webm|mkv|avi|m4v)(\?.*)?$/i, ".jpg");
   }
   if (mediaUrl.includes("res.cloudinary.com/") && mediaUrl.includes("/image/upload/")) {
-    return mediaUrl.replace("/image/upload/", "/image/upload/w_720,q_auto,f_jpg/");
+    return mediaUrl.replace("/image/upload/", "/image/upload/w_640,q_auto:eco,f_jpg/");
   }
   if (mediaType === "video" || /\.(mp4|mov|webm|mkv|avi|m4v)(\?.*)?$/i.test(mediaUrl)) {
     return "";
@@ -87,6 +87,34 @@ export default {
       }
     }
 
+    // Serve D1-stored photo thumbnail as a real image/jpeg for WhatsApp og:image fallback
+    const posterMatch = path.match(/^\/api\/poster\/([a-zA-Z0-9_-]{4,24})$/);
+    if (posterMatch && request.method === "GET") {
+      try {
+        if (!env.DB) return new Response("DB missing", { status: 500 });
+        const pid = posterMatch[1];
+        const row = await env.DB.prepare("SELECT media_data FROM cards WHERE id = ?").bind(pid).first();
+        if (!row || !row.media_data || !row.media_data.startsWith("data:image/")) {
+          return new Response("Not found", { status: 404 });
+        }
+        const m = row.media_data.match(/^data:(image\/[a-zA-Z0-9+.-]+);base64,(.+)$/);
+        if (!m) return new Response("Invalid image", { status: 404 });
+        const bin = atob(m[2]);
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        return new Response(bytes, {
+          status: 200,
+          headers: {
+            "Content-Type": m[1],
+            "Cache-Control": "public, max-age=86400",
+            ...CORS_HEADERS,
+          },
+        });
+      } catch (_) {
+        return new Response("Error", { status: 500 });
+      }
+    }
+
     // Load saved card by ID from D1 and increment views
     const cardMatch = path.match(/^\/api\/card\/([a-zA-Z0-9_-]{4,24})$/);
     if (cardMatch && request.method === "GET") {
@@ -126,7 +154,7 @@ export default {
 
       try {
         const row = await env.DB.prepare(
-          "SELECT id, card_json, media_url FROM cards WHERE id = ?"
+          "SELECT id, card_json, media_url, (media_data IS NOT NULL) AS has_media_data FROM cards WHERE id = ?"
         ).bind(cardId).first();
         if (!row) return assetRes;
 
@@ -136,7 +164,8 @@ export default {
         const fromName = (card.from || "").trim();
         const ogTitle = toName ? `For ${toName}${fromName ? " — From " + fromName : ""}` : "Special Greeting Card";
         const customCoverUrl = (card.sharedCoverUrl && typeof card.sharedCoverUrl === "string" && card.sharedCoverUrl.startsWith("https://")) ? card.sharedCoverUrl : "";
-        const ogImage = customCoverUrl || makePosterUrl(row.media_url, card.mediaType);
+        const d1PosterUrl = row.has_media_data ? `${url.origin}/api/poster/${row.id}` : "";
+        const ogImage = customCoverUrl || makePosterUrl(row.media_url, card.mediaType) || d1PosterUrl;
 
         let metaHtml = `<meta property="og:type" content="website">\n` +
           `<meta property="og:site_name" content="LeadNova Studio">\n` +
