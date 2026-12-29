@@ -135,7 +135,8 @@ export default {
         const toName = (card.to || "").trim();
         const fromName = (card.from || "").trim();
         const ogTitle = toName ? `For ${toName}${fromName ? " — From " + fromName : ""}` : "Special Greeting Card";
-        const ogImage = makePosterUrl(row.media_url, card.mediaType);
+        const customCoverUrl = (card.sharedCoverUrl && typeof card.sharedCoverUrl === "string" && card.sharedCoverUrl.startsWith("https://")) ? card.sharedCoverUrl : "";
+        const ogImage = customCoverUrl || makePosterUrl(row.media_url, card.mediaType);
 
         let metaHtml = `<meta property="og:type" content="website">\n` +
           `<meta property="og:site_name" content="LeadNova Studio">\n` +

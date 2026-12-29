@@ -1217,6 +1217,11 @@
   .promo-desc { font-size: 11px; color: #cbd5e1; line-height: 1.4; }
   .confirm-actions, .share-grid { width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .share-opt-btn { padding: 8px; border-radius: 999px; font-size: 11px; font-weight: 700; border: 1px solid rgba(255,255,255,0.2); background: var(--chip-bg); color: #fff; cursor: pointer; }
+  .share-opt-btn:disabled {
+    opacity: 0.42 !important; filter: grayscale(0.65) !important;
+    cursor: not-allowed !important; pointer-events: none !important;
+    transition: opacity 0.2s ease, filter 0.2s ease;
+  }
   .share-opt-btn.wa { background: linear-gradient(145deg,#22c55e,#15803d); border-color: rgba(255,255,255,0.35); }
   .share-link-box { width: 100%; padding: 7px 9px; border-radius: 9px; border: 1px solid rgba(255,255,255,0.16); background: #0d0b16; color: #cbd5e1; font-size: 10.5px; }
 
@@ -1515,7 +1520,7 @@ try {
   <div class="curtain-from" id="curtainFrom"></div>
   <button type="button" class="curtain-play-btn" id="btnCurtainPlay"><span class="pi"></span><span id="curtainBtnText">Tap to Open</span></button>
   <div class="curtain-sub" id="curtainSub"></div>
-  <div style="position:absolute;right:10px;bottom:6px;font-size:11px;opacity:.5">v7</div>
+  <div style="position:absolute;right:10px;bottom:6px;font-size:11px;opacity:.5">v8</div>
 </div>
 <script>
 (function () {
@@ -1545,9 +1550,11 @@ try {
       return;
     }
     var c = d.card, rawM = d.media_url || d.media_data || '', m = rawM, video = c.mediaType === 'video' && !!d.media_url;
-    var isCldVid = video && m.indexOf('res.cloudinary.com/') > -1;
+    var customCov = (c.sharedCoverUrl && c.sharedCoverUrl.indexOf('https://') === 0) ? c.sharedCoverUrl : '';
+    if (customCov) { m = customCov; }
+    var isCldVid = !customCov && video && m.indexOf('res.cloudinary.com/') > -1;
     if (isCldVid) m = m.replace('/video/upload/', '/video/upload/so_0,w_720,q_auto,f_jpg/').replace(/\.(mp4|mov|webm|mkv|avi|m4v)(\?.*)?$/i, '.jpg');
-    if (video && !isCldVid) {
+    if (video && !customCov && !isCldVid) {
       var vp = el('curtainVidPoster');
       if (vp) {
         vp.onloadeddata = function () { vp.style.display = 'block'; el('cardOpenCurtain').classList.add('has-poster'); };
@@ -2658,14 +2665,14 @@ try {
   <!-- ===== SHARE & SCHEDULE MODAL ===== -->
   <div class="modal-screen dialog-modal" id="shareModal">
     <div class="confirm-box" style="max-width:348px;">
-      <div class="promo-title" data-i18n="shareTitle">Share or Schedule</div>
+      <div class="promo-title" data-i18n="shareTitle">Share or Reminder</div>
       <div class="share-tabs">
         <button type="button" class="share-tab-btn active" id="tabShareNow" data-i18n="tabShareNow">📤 Share Now</button>
-        <button type="button" class="share-tab-btn" id="tabShareSched" data-i18n="tabShareSched">⏰ Schedule</button>
+        <button type="button" class="share-tab-btn" id="tabShareSched" data-i18n="tabShareSched">⏰ Reminder</button>
       </div>
 
       <div class="share-pane active" id="paneShareNow">
-        <div class="promo-desc" data-i18n="shareDesc">Send your 3-line greeting anywhere or copy the link.</div>
+        <div class="promo-desc" data-i18n="shareDesc">Share your pure card link anywhere or copy it.</div>
         <input class="share-link-box" id="shareLinkInput" type="text" readonly>
         <div class="share-grid">
           <button type="button" class="share-opt-btn wa" id="btnShareWA">💬 WhatsApp</button>
@@ -2675,7 +2682,7 @@ try {
       </div>
 
       <div class="share-pane" id="paneShareSched">
-        <div class="promo-desc" data-i18n="schedDesc">Pick a date &amp; time. We'll save your schedule and remind you right on time.</div>
+        <div class="promo-desc" data-i18n="schedDesc">Pick a date &amp; time. We'll save your reminder and alert you right on time.</div>
         <input class="sched-input" id="schedRecipient" type="text" placeholder="Recipient name / note (optional)">
         <div class="sched-presets">
           <button type="button" class="sched-preset-btn" data-spreset="1h">+1 Hour</button>
@@ -2683,7 +2690,7 @@ try {
           <button type="button" class="sched-preset-btn" data-spreset="eve8">Today 8PM</button>
         </div>
         <input class="sched-input" id="schedDateTime" type="datetime-local">
-        <button type="button" class="share-opt-btn wa" id="btnSaveSchedule" style="width:100%;" data-i18n="saveSched">⏰ Save Scheduled Share</button>
+        <button type="button" class="share-opt-btn wa" id="btnSaveSchedule" style="width:100%;" data-i18n="saveSched">⏰ Save Reminder</button>
         <div class="sched-list" id="schedList"></div>
       </div>
 
@@ -2778,8 +2785,8 @@ try {
       tabText:'Text', tabMedia:'Media', tabFx:'Style', tabAudio:'Audio', tabReveal:'Poster', tabAdjust:'Adjust', adjustTitle:'Custom Color & Light Adjust', adjustTip:'Fine-tune brightness, contrast, shadows, warmth & more for photos and videos.', modAdjust:'Manual Adjustments (On / Off)', lblBright:'Brightness', lblContrast:'Contrast', lblSat:'Saturation', lblWarm:'Warmth', lblHighlights:'Highlights', lblShadows:'Shadows', lblSharp:'Clarity', lblHue:'Tint / Hue', lblBlur:'Soften / Blur', lblFade:'Fade / Matte', lblVignette:'Vignette', lblGrain:'Film Grain', lblGradFilters:'10 Trendy Sober Filters',
       reset:'↺ Reset', resetAll:'↺ Reset', submitBtn:'🚀 Submit',
       back:'← Back', finish:'✓ Finish', play:'▶ Play', pause:'⏸ Pause',
-      shareBtn:'📤 Share', replayBtn:'↻ Replay', makeOwn:'Make Your Own', clickHere:'Click Here', shareTitle:'Share or Schedule', tabShareNow:'📤 Share Now', tabShareSched:'⏰ Set Reminder', schedDesc:'Pick a date & time. We will remind you right on time while this page is open (or add to calendar).', saveSched:'⏰ Set Reminder', moreApps:'📤 Share (All Apps)', lblTuneVol:'Tune Volume', lblVizW:'Bar Width', lblVizH:'Bar Height', phonePrivacyNote:'🔒 Numbers stay private for your dashboard only and are never shared in the link or message.', privacyTitle:'🔒 Content Privacy', lblKeepPrivacy:'Keep Privacy', lblShareOthers:'Share to Others', privacyNotePrivate:'Default: Keep Privacy is ON. Tap Share to Others only if you want to allow sharing.', privacyNotePublic:'Share to Others is ON: your content can be shared with others.',
-      shareDesc:'Send your 3-line greeting anywhere or copy the link.',
+      shareBtn:'📤 Share', replayBtn:'↻ Replay', makeOwn:'Make Your Own', clickHere:'Click Here', shareTitle:'Share or Reminder', tabShareNow:'📤 Share Now', tabShareSched:'⏰ Reminder', schedDesc:'Pick a date & time. We will remind you right on time while this page is open (or add to calendar).', saveSched:'⏰ Set Reminder', moreApps:'📤 Share (All Apps)', lblTuneVol:'Tune Volume', lblVizW:'Bar Width', lblVizH:'Bar Height', phonePrivacyNote:'🔒 Numbers stay private for your dashboard only and are never shared in the link or message.', privacyTitle:'🔒 Content Privacy', lblKeepPrivacy:'Keep Privacy', lblShareOthers:'Share to Others', privacyNotePrivate:'Default: Keep Privacy is ON. Tap Share to Others only if you want to allow sharing.', privacyNotePublic:'Share to Others is ON: your content can be shared with others.',
+      shareDesc:'Share your pure card link anywhere or copy it.',
       copyLink:'📋 Copy Link', copied:'✓ Copied!', cancel:'Cancel', confirmYes:'Yes, Reset',
       clear:'Clear', on:'ON', off:'OFF',
       modeDefault:'Decorate Content', decorateTitle:'Decorate Your Content', ucTitle:'Unlock Your Final Card', ucDesc:'To unlock your clean card, watch the promotional video below.', ucWatchBtn:'▶ Watch Promotional Video', ucPayBtn:'💳 Pay to Unlock Instantly', soonBadge:'Soon', modePhoto:'Photo Mode', modeVideo:'Video Mode',
@@ -2829,8 +2836,8 @@ try {
       tabText:'লেখা', tabMedia:'মিডিয়া', tabFx:'সাজসজ্জা', tabAudio:'অডিও', tabReveal:'পোস্টার', tabAdjust:'এডজাস্ট', adjustTitle:'কাস্টম কালার ও লাইট এডজাস্ট', adjustTip:'ফটো ও ভিডিওর ব্রাইটনেস, কন্ট্রাস্ট, শ্যাডো, ওয়ার্মথ নিজের মতো ঠিক করুন।', modAdjust:'ম্যানুয়াল এডজাস্টমেন্ট (চালু / বন্ধ)', lblBright:'ব্রাইটনেস', lblContrast:'কন্ট্রাস্ট', lblSat:'স্যাচুরেশন', lblWarm:'ওয়ার্মথ', lblHighlights:'হাইলাইটস', lblShadows:'শ্যাডো', lblSharp:'ক্ল্যারিটি', lblHue:'টিন্ট / হিউ', lblBlur:'সফট / ব্লার', lblFade:'ফেড / ম্যাট', lblVignette:'ভিনিয়েট', lblGrain:'ফিল্ম গ্রেইন', lblGradFilters:'১০টি ট্রেন্ডি সোবার ফিল্টার',
       reset:'↺ রিসেট', resetAll:'↺ রিসেট', submitBtn:'🚀 সাবমিট',
       back:'← ফিরে যান', finish:'✓ শেষ', play:'▶ প্লে', pause:'⏸ পজ',
-      shareBtn:'📤 শেয়ার', replayBtn:'↻ রিপ্লে', makeOwn:'নিজে বানান', clickHere:'ক্লিক করুন', shareTitle:'শেয়ার বা শিডিউল', tabShareNow:'📤 এখনই শেয়ার', tabShareSched:'⏰ রিমাইন্ডার সেট', schedDesc:'তারিখ ও সময় বেছে নিন। পেজ খোলা থাকলে ঠিক সময়ে রিমাইন্ডার পাবেন (অথবা ক্যালেন্ডারে সেভ করুন)।', saveSched:'⏰ রিমাইন্ডার সেট করুন', moreApps:'📤 শেয়ার (সব অ্যাপ)', lblTuneVol:'টিউন ভলিউম', lblVizW:'বারের চওড়া', lblVizH:'বারের উচ্চতা', phonePrivacyNote:'🔒 নাম্বার দুটি শুধু আপনার ড্যাশবোর্ডের জন্য প্রাইভেট থাকবে, লিংক বা মেসেজে কখনোই শেয়ার হবে না।', privacyTitle:'🔒 কন্টেন্ট প্রাইভেসি', lblKeepPrivacy:'কিপ প্রাইভেসি', lblShareOthers:'শেয়ার টু আদার্স', privacyNotePrivate:'ডিফল্টভাবে কিপ প্রাইভেসি চালু আছে। অন্যদের শেয়ার করার অনুমতি দিতে চাইলে শেয়ার টু আদার্সে টিক দিন।', privacyNotePublic:'শেয়ার টু আদার্স চালু আছে: এই কন্টেন্ট অন্যদের সাথে শেয়ার করা যাবে।',
-      shareDesc:'৩ লাইনের মেসেজ যেকোনো অ্যাপে পাঠান।',
+      shareBtn:'📤 শেয়ার', replayBtn:'↻ রিপ্লে', makeOwn:'নিজে বানান', clickHere:'ক্লিক করুন', shareTitle:'শেয়ার বা রিমাইন্ডার', tabShareNow:'📤 এখনই শেয়ার', tabShareSched:'⏰ রিমাইন্ডার', schedDesc:'তারিখ ও সময় বেছে নিন। পেজ খোলা থাকলে ঠিক সময়ে রিমাইন্ডার পাবেন (অথবা ক্যালেন্ডারে সেভ করুন)।', saveSched:'⏰ রিমাইন্ডার সেট করুন', moreApps:'📤 শেয়ার (সব অ্যাপ)', lblTuneVol:'টিউন ভলিউম', lblVizW:'বারের চওড়া', lblVizH:'বারের উচ্চতা', phonePrivacyNote:'🔒 নাম্বার দুটি শুধু আপনার ড্যাশবোর্ডের জন্য প্রাইভেট থাকবে, লিংক বা মেসেজে কখনোই শেয়ার হবে না।', privacyTitle:'🔒 কন্টেন্ট প্রাইভেসি', lblKeepPrivacy:'কিপ প্রাইভেসি', lblShareOthers:'শেয়ার টু আদার্স', privacyNotePrivate:'ডিফল্টভাবে কিপ প্রাইভেসি চালু আছে। অন্যদের শেয়ার করার অনুমতি দিতে চাইলে শেয়ার টু আদার্সে টিক দিন।', privacyNotePublic:'শেয়ার টু আদার্স চালু আছে: এই কন্টেন্ট অন্যদের সাথে শেয়ার করা যাবে।',
+      shareDesc:'যেকোনো অ্যাপে লিংকটা শেয়ার বা কপি করুন।',
       copyLink:'📋 লিংক কপি', copied:'✓ কপি হয়েছে!', cancel:'থাক', confirmYes:'হ্যাঁ, রিসেট',
       clear:'মুছুন', on:'চালু', off:'বন্ধ',
       modeDefault:'নিজের মতো সাজান', decorateTitle:'ডেকোরেট ইউর কন্টেন্ট', ucTitle:'আপনার কার্ড আনলক করুন', ucDesc:'আনলক করতে নিচের প্রমোশনাল ভিডিওটি দেখুন।', ucWatchBtn:'▶ প্রমোশনাল ভিডিও দেখুন', ucPayBtn:'💳 পেমেন্ট করে আনলক করুন', soonBadge:'শীঘ্রই', modePhoto:'ফটো মোড', modeVideo:'ভিডিও মোড',
@@ -2880,8 +2887,8 @@ try {
       tabText:'टेक्स्ट', tabMedia:'मीडिया', tabFx:'स्टाइल', tabAudio:'ऑडियो', tabReveal:'पोस्टर', tabAdjust:'एडजस्ट', adjustTitle:'कस्टम कलर और लाइट एडजस्ट', adjustTip:'फ़ोटो और वीडियो की ब्राइटनेस, कंट्रास्ट, शैडो और वार्मथ खुद सेट करें।', modAdjust:'मैनुअल एडजस्टमेंट (चालू / बंद)', lblBright:'ब्राइटनेस', lblContrast:'कंट्रास्ट', lblSat:'सैचुरेशन', lblWarm:'वार्मथ', lblHighlights:'हाइलाइट्स', lblShadows:'शैडो', lblSharp:'क्लैरिटी', lblHue:'टिंट / ह्यू', lblBlur:'सॉफ़्ट / ब्लर', lblFade:'फ़ेड / मैट', lblVignette:'विगनेट', lblGrain:'फ़िल्म ग्रेन', lblGradFilters:'10 ट्रेंडी सोबर फ़िल्टर',
       reset:'↺ रीसेट', resetAll:'↺ रीसेट', submitBtn:'🚀 सबमिट',
       back:'← वापस', finish:'✓ समाप्त', play:'▶ प्ले', pause:'⏸ पॉज़',
-      shareBtn:'📤 शेयर', replayBtn:'↻ रीप्ले', makeOwn:'खुद बनाएँ', clickHere:'यहाँ क्लिक करें', shareTitle:'शेयर या शेड्यूल', tabShareNow:'📤 अभी शेयर', tabShareSched:'⏰ रिमाइंडर सेट', schedDesc:'तारीख और समय चुनें। पेज खुला होने पर सही समय पर रिमाइंडर मिलेगा (या कैलेंडर में जोड़ें)।', saveSched:'⏰ रिमाइंडर सेट करें', moreApps:'📤 शेयर (सभी ऐप्स)', lblTuneVol:'ट्यून वॉल्यूम', lblVizW:'बार चौड़ाई', lblVizH:'बार ऊंचाई', phonePrivacyNote:'🔒 दोनों नंबर सिर्फ आपके डैशबोर्ड के लिए प्राइवेट रहेंगे, लिंक या मैसेज में कभी शेयर नहीं होंगे।', privacyTitle:'🔒 कंटेंट प्राइवेसी', lblKeepPrivacy:'कीप प्राइवेसी', lblShareOthers:'शेयर टू अदर्स', privacyNotePrivate:'डिफ़ॉल्ट रूप से कीप प्राइवेसी चालू है। शेयर की अनुमति देने के लिए शेयर टू अदर्स पर टिक करें।', privacyNotePublic:'शेयर टू अदर्स चालू है: यह कंटेंट दूसरों के साथ शेयर किया जा सकता है।',
-      shareDesc:'3 लाइन का मैसेज किसी भी ऐप पर भेजें।',
+      shareBtn:'📤 शेयर', replayBtn:'↻ रीप्ले', makeOwn:'खुद बनाएँ', clickHere:'यहाँ क्लिक करें', shareTitle:'शेयर या रिमाइंडर', tabShareNow:'📤 अभी शेयर', tabShareSched:'⏰ रिमाइंडर', schedDesc:'तारीख और समय चुनें। पेज खुला होने पर सही समय पर रिमाइंडर मिलेगा (या कैलेंडर में जोड़ें)।', saveSched:'⏰ रिमाइंडर सेट करें', moreApps:'📤 शेयर (सभी ऐप्स)', lblTuneVol:'ट्यून वॉल्यूम', lblVizW:'बार चौड़ाई', lblVizH:'बार ऊंचाई', phonePrivacyNote:'🔒 दोनों नंबर सिर्फ आपके डैशबोर्ड के लिए प्राइवेट रहेंगे, लिंक या मैसेज में कभी शेयर नहीं होंगे।', privacyTitle:'🔒 कंटेंट प्राइवेसी', lblKeepPrivacy:'कीप प्राइवेसी', lblShareOthers:'शेयर टू अदर्स', privacyNotePrivate:'डिफ़ॉल्ट रूप से कीप प्राइवेसी चालू है। शेयर की अनुमति देने के लिए शेयर टू अदर्स पर टिक करें।', privacyNotePublic:'शेयर टू अदर्स चालू है: यह कंटेंट दूसरों के साथ शेयर किया जा सकता है।',
+      shareDesc:'किसी भी ऐप पर लिंक शेयर या कॉपी करें।',
       copyLink:'📋 लिंक कॉपी', copied:'✓ कॉपी हुआ!', cancel:'रद्द', confirmYes:'हाँ, रीसेट',
       clear:'हटाएँ', on:'चालू', off:'बंद',
       modeDefault:'कंटेंट सजाएँ', decorateTitle:'डेकोरेट योर कंटेंट', ucTitle:'अपना कार्ड अनलॉक करें', ucDesc:'अनलॉक करने के लिए नीचे दिया प्रमोशनल वीडियो देखें।', ucWatchBtn:'▶ प्रमोशनल वीडियो देखें', ucPayBtn:'💳 पेमेंट करके अनलॉक करें', soonBadge:'जल्द', modePhoto:'फोटो मोड', modeVideo:'वीडियो मोड',
@@ -5001,7 +5008,7 @@ try {
 
   $('filePhoto').addEventListener('change', e => {
     const f = e.target.files[0]; if (!f) return;
-    window._rawMediaFile = f; window._rawMediaKind = 'photo'; window._cldMediaUrl = null;
+    window._rawMediaFile = f; window._rawMediaKind = 'photo'; window._cldMediaUrl = null; window._cldCoverUrl = null;
     if (f.size > 15 * 1024 * 1024) { showToast('Photo too large (max 15 MB)'); e.target.value = ''; return; }
     if (f.type && !f.type.startsWith('image/')) { showToast('Unsupported photo format'); e.target.value = ''; return; }
     const prevUrl = state.mediaUrl;
@@ -5020,11 +5027,11 @@ try {
     };
     mediaImg.onerror = () => { if (state.mediaUrl === url) showToast('Format unsupported on this browser'); };
     mediaImg.src = url;
-    commitHistory(true); safeRevokeIfUnused(prevUrl); renderCard(false); renderControls(); showToast('Photo ✓'); e.target.value = '';
+    startBgMediaUpload(f); commitHistory(true); safeRevokeIfUnused(prevUrl); renderCard(false); renderControls(); showToast('Photo ✓'); e.target.value = '';
   });
   $('fileVideo').addEventListener('change', e => {
     const f = e.target.files[0]; if (!f) return;
-    window._rawMediaFile = f; window._rawMediaKind = 'video'; window._cldMediaUrl = null;
+    window._rawMediaFile = f; window._rawMediaKind = 'video'; window._cldMediaUrl = null; window._cldCoverUrl = null;
     if (f.size > 100 * 1024 * 1024) { showToast('Video too large (max 100 MB)'); e.target.value = ''; return; }
     if (f.type && typeof mediaVid.canPlayType === 'function' && mediaVid.canPlayType(f.type) === '') {
       showToast('Video format unsupported on this browser'); e.target.value = ''; return;
@@ -5048,7 +5055,7 @@ try {
     mediaVid.onerror = () => { if (state.mediaUrl === url) showToast('Format unsupported on this browser'); };
     mediaVid.src = url;
     try { mediaVid.load(); } catch (_) {}
-    commitHistory(true); safeRevokeIfUnused(prevUrl); renderCard(false); renderControls(); showToast('Video ✓'); e.target.value = '';
+    startBgMediaUpload(f); commitHistory(true); safeRevokeIfUnused(prevUrl); renderCard(false); renderControls(); showToast('Video ✓'); e.target.value = '';
   });
   $('fileLogo').addEventListener('change', e => {
     const f = e.target.files[0]; if (!f) return;
@@ -5225,10 +5232,10 @@ try {
       const scale = Math.min(1, 720 / Math.max(vw, vh));
       const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(vw * scale)); c.height = Math.max(1, Math.round(vh * scale));
       c.getContext('2d').drawImage(mediaVid, 0, 0, c.width, c.height);
-      state.coverDataUrl = c.toDataURL('image/jpeg', 0.8); state.vCoverOn = true; renderControls();
+      state.coverDataUrl = c.toDataURL('image/jpeg', 0.8); state.vCoverOn = true; startBgCoverUpload(state.coverDataUrl); renderControls(); showToast(tr().coverSaved + ' ✓');
     } catch (_) { showToast('Play video once first'); }
   });
-  $('btnClearCover').addEventListener('click', () => { state.coverDataUrl = null; state.vCoverOn = false; renderControls(); });
+  $('btnClearCover').addEventListener('click', () => { state.coverDataUrl = null; state.vCoverOn = false; window._cldCoverUrl = null; _lastSavedCardSig = ''; renderControls(); });
   $('btnCapturePhotoCover').addEventListener('click', () => {
     try {
       const c = document.createElement('canvas'); c.width = 360; c.height = 640;
@@ -5248,11 +5255,12 @@ try {
       if (!('filter' in CanvasRenderingContext2D.prototype)) applyFilterPixels(ctx, c, buildCombinedFilter(state.pFilterOn, state.photoFilter, state.photoFilterInt));
       state.coverDataUrl = c.toDataURL('image/jpeg', 0.85);
       state.pCoverOn = true;
+      startBgCoverUpload(state.coverDataUrl);
       renderControls();
       showToast('Thumbnail saved ✓');
     } catch (_) { showToast('Upload a photo first'); }
   });
-  $('btnClearPhotoCover').addEventListener('click', () => { state.coverDataUrl = null; state.pCoverOn = false; renderControls(); });
+  $('btnClearPhotoCover').addEventListener('click', () => { state.coverDataUrl = null; state.pCoverOn = false; window._cldCoverUrl = null; _lastSavedCardSig = ''; renderControls(); });
 
   document.querySelectorAll('#audioModeGrid .chip').forEach(btn => btn.addEventListener('click', () => { state.audioMode = btn.dataset.amode; state.audioOn = true; renderControls(); syncAudio(); }));
   $('fileAudio').addEventListener('change', async e => {
@@ -5667,6 +5675,8 @@ try {
   $('btnTopShare').addEventListener('click', () => { prepareShareModalAndSave(); });
   $('btnFinalMakeOwn').addEventListener('click', () => {
     document.body.classList.remove('receiver-mode', 'preview-mode');
+    _lastSavedCardUrl = null;
+    _lastSavedCardSig = '';
     closeFullscreen();
     showToast(tr().decorateTitle + ' ✓');
   });
@@ -5694,6 +5704,49 @@ try {
       const data = await res.json();
       return (data && data.secure_url) ? data.secure_url : null;
     } catch (_) { return null; }
+  }
+
+  function dataUrlToBlob(dataUrl) {
+    try {
+      const arr = dataUrl.split(',');
+      const mime = (arr[0].match(/:(.*?);/) || [])[1] || 'image/jpeg';
+      const bstr = atob(arr[1]);
+      let n = bstr.length;
+      const u8 = new Uint8Array(n);
+      while (n--) u8[n] = bstr.charCodeAt(n);
+      return new Blob([u8], { type: mime });
+    } catch (_) { return null; }
+  }
+
+  window._cldCoverUrl = null;
+  window._mediaUploadPromise = null;
+  window._coverUploadPromise = null;
+
+  function startBgMediaUpload(file) {
+    if (!file || !window.location.href.startsWith('http')) return;
+    window._cldMediaUrl = null;
+    window._mediaUploadPromise = uploadToCloudinary(file).then(u => {
+      if (u && window._rawMediaFile === file) window._cldMediaUrl = u;
+      return u;
+    }).finally(() => { window._mediaUploadPromise = null; });
+  }
+
+  function startBgCoverUpload(dataUrl) {
+    if (!dataUrl || !window.location.href.startsWith('http')) return;
+    window._cldCoverUrl = null;
+    const blob = dataUrlToBlob(dataUrl);
+    if (!blob) return;
+    window._coverUploadPromise = uploadToCloudinary(blob, 'cover.jpg').then(u => {
+      if (u && state.coverDataUrl === dataUrl) window._cldCoverUrl = u;
+      return u;
+    }).finally(() => { window._coverUploadPromise = null; });
+  }
+
+  function setShareBtnsBusy(busy) {
+    ['btnShareWA', 'btnShareCopy', 'btnShareNative', 'btnSaveSchedule'].forEach(id => {
+      const b = $(id);
+      if (b) b.disabled = !!busy;
+    });
   }
 
   function buildCardSharePayload() {
@@ -5762,7 +5815,8 @@ try {
     if (!window.location.href.startsWith('http')) return null;
     if (document.body.classList.contains('receiver-mode') && _lastSavedCardUrl) return _lastSavedCardUrl;
     const card = buildCardSharePayload();
-    const mediaKey = (state.mediaType !== 'none' ? (state.mediaUrl || '') : '') + '|' + (state.audioMode || '') + '|' + (state.voiceUrl || '') + '|' + (state.customAudioName || '');
+    const hasCov = !!state.coverDataUrl && ((state.mediaType === 'video' && state.vCoverOn) || (state.mediaType === 'photo' && state.pCoverOn));
+    const mediaKey = (state.mediaType !== 'none' ? (window._cldMediaUrl || state.mediaUrl || '') : '') + '|' + (hasCov ? (window._cldCoverUrl || state.coverDataUrl.slice(-48)) : 'nocov') + '|' + (state.audioMode || '') + '|' + (state.voiceUrl || '') + '|' + (state.customAudioName || '');
     const sig = JSON.stringify(card) + '|' + mediaKey;
     if (_lastSavedCardUrl && _lastSavedCardSig === sig) return _lastSavedCardUrl;
     if (_savingCardPromise) return _savingCardPromise;
@@ -5771,8 +5825,19 @@ try {
         let media_url = window._cldMediaUrl || null;
         let media_data = null;
         const tasks = [];
-        if (state.mediaType !== 'none' && !media_url && window._rawMediaFile) {
+        if (window._mediaUploadPromise) {
+          tasks.push(window._mediaUploadPromise.then(u => { if (u) media_url = window._cldMediaUrl || u; }));
+        } else if (state.mediaType !== 'none' && !media_url && window._rawMediaFile) {
           tasks.push(uploadToCloudinary(window._rawMediaFile).then(u => { if (u) { window._cldMediaUrl = u; media_url = u; } }));
+        }
+        const useCustomCover = !!state.coverDataUrl && ((state.mediaType === 'video' && state.vCoverOn) || (state.mediaType === 'photo' && state.pCoverOn));
+        if (useCustomCover && !window._cldCoverUrl) {
+          if (window._coverUploadPromise) {
+            tasks.push(window._coverUploadPromise);
+          } else {
+            const cBlob = dataUrlToBlob(state.coverDataUrl);
+            if (cBlob) tasks.push(uploadToCloudinary(cBlob, 'cover.jpg').then(u => { if (u) window._cldCoverUrl = u; }));
+          }
         }
         if (state.audioMode === 'custom' && !window._cldAudioUrl && window._rawAudioFile) {
           tasks.push(uploadToCloudinary(window._rawAudioFile).then(u => { if (u) window._cldAudioUrl = u; }));
@@ -5784,6 +5849,8 @@ try {
 
         if (state.mediaType === 'video' && !media_url) { window._lastSaveError = 'Video upload failed'; return null; }
         if (state.mediaType === 'photo' && !media_url) media_data = compressPhotoForD1();
+        if (useCustomCover && window._cldCoverUrl) card.sharedCoverUrl = window._cldCoverUrl;
+        else delete card.sharedCoverUrl;
         if (state.audioMode === 'custom' && window._cldAudioUrl) card.sharedAudioUrl = window._cldAudioUrl;
         else if (state.audioMode === 'voice' && window._cldVoiceUrl) card.sharedAudioUrl = window._cldVoiceUrl;
 
@@ -5809,15 +5876,19 @@ try {
   const saveFailed = () => showToast('Link not created: ' + (window._lastSaveError || 'try again'));
   const shareHead = () => `${state.from.trim() ? `From ${state.from.trim()} → ` : ''}To ${state.to.trim() || tr().defaultTo}`;
   async function prepareShareModalAndSave() {
-    $('shareLinkInput').value = _lastSavedCardUrl || getShareUrl();
     setShareTab('now');
     $('shareModal').classList.add('visible');
     const input = $('shareLinkInput');
-    const prevVal = input.value;
+    setShareBtnsBusy(true);
     input.value = state.lang === 'bn' ? 'আপলোড হচ্ছে ও লিঙ্ক তৈরি হচ্ছে...' : (state.lang === 'hi' ? 'अपलोड हो रहा है...' : 'Uploading & saving link...');
     const savedUrl = await saveCardToD1();
     input.value = savedUrl || '';
-    if (!savedUrl) saveFailed();
+    if (savedUrl) {
+      setShareBtnsBusy(false);
+    } else {
+      setShareBtnsBusy(false);
+      saveFailed();
+    }
   }
 
   function getShareUrl() {
@@ -6198,6 +6269,7 @@ try {
       openFullscreen(true);
       if (!isVid) await waitMediaReady(false, mUrl || data.media_data, 1500);
       window._cldMediaUrl = mUrl;
+      if (data.card.sharedCoverUrl && data.card.sharedCoverUrl.startsWith('https://')) { window._cldCoverUrl = data.card.sharedCoverUrl; }
       showCurtainReady(data.card, isVid, () => {
         startFinalPlayback();
         try { syncAudio(); } catch (_) {}
