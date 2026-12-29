@@ -1477,7 +1477,7 @@ try {
   }
   html.is-card-link #cardOpenCurtain { display: flex; }
   #cardOpenCurtain.hide { opacity: 0; pointer-events: none; }
-  .curtain-spinner {
+  .curtain-spinner { display: none;
     width: 48px; height: 48px; border-radius: 50%;
     border: 4px solid rgba(245,197,66,0.25); border-top-color: #f5c542;
     animation: curSpin 0.85s linear infinite;
@@ -1495,16 +1495,87 @@ try {
   }
   @keyframes curPulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.06); } }
   .curtain-sub { font-size: 13px; opacity: 0.78; }
+  #curtainPoster, #curtainVidPoster { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; display: none; z-index: 0; background: #000; }
+  #cardOpenCurtain > div, #cardOpenCurtain > button { position: relative; z-index: 1; text-shadow: 0 2px 10px rgba(0,0,0,.9); }
+  #cardOpenCurtain.has-poster::after { content: ""; position: absolute; inset: 0; background: linear-gradient(rgba(0,0,0,.6), rgba(0,0,0,.08) 35%, rgba(0,0,0,.08) 65%, rgba(0,0,0,.65)); }
+  #cardOpenCurtain.has-poster { justify-content: flex-end; padding-bottom: calc(40px + env(safe-area-inset-bottom, 0px)); }
+  #cardOpenCurtain.has-poster .curtain-play-btn { position: absolute; top: 50%; left: 50%; translate: -50% -50%; }
+  #cardOpenCurtain .curtain-play-btn { display: inline-flex; animation: none; white-space: nowrap; text-shadow: none; gap: 14px; padding: 10px 28px 10px 10px; background: #fff; color: #14100a; font-size: 18px; font-weight: 700; box-shadow: 0 12px 40px rgba(0,0,0,.55); }
+  .curtain-play-btn .pi { width: 46px; height: 46px; border-radius: 50%; background: #d97706; display: flex; align-items: center; justify-content: center; }
+  .curtain-play-btn .pi::before { content: ""; margin-left: 4px; border-style: solid; border-width: 9px 0 9px 15px; border-color: transparent transparent transparent #fff; }
+  .curtain-play-btn.busy .pi::before { width: 20px; height: 20px; margin: 0; border: 3px solid rgba(255,255,255,.4); border-top-color: #fff; border-radius: 50%; animation: curSpin .8s linear infinite; }
 </style>
 </head>
 <body>
 <div id="cardOpenCurtain">
+  <img id="curtainPoster" alt="">
+  <video id="curtainVidPoster" muted playsinline webkit-playsinline preload="metadata"></video>
   <div class="curtain-spinner" id="curtainSpinner"></div>
-  <div class="curtain-title" id="curtainTitle">Loading your card...</div>
+  <div class="curtain-title" id="curtainTitle"></div>
   <div class="curtain-from" id="curtainFrom"></div>
-  <button type="button" class="curtain-play-btn" id="btnCurtainPlay">▶ Tap to Open</button>
-  <div class="curtain-sub" id="curtainSub">Please wait a moment</div>
+  <button type="button" class="curtain-play-btn" id="btnCurtainPlay"><span class="pi"></span><span id="curtainBtnText">Tap to Open</span></button>
+  <div class="curtain-sub" id="curtainSub"></div>
+  <div style="position:absolute;right:10px;bottom:6px;font-size:11px;opacity:.5">v5</div>
 </div>
+<script>
+(function () {
+  var id = (new URLSearchParams(location.search).get('card') || '').trim();
+  var el = function (i) { return document.getElementById(i); };
+  el('btnCurtainPlay').onclick = function () { window.__tapped = true; this.classList.add('busy'); };
+  if (!/^[a-zA-Z0-9_-]{4,24}$/.test(id)) {
+    // old long links: show the button at once, without waiting for the whole page
+    var q = new URLSearchParams(location.search);
+    if (q.get('view') !== '1') return;
+    el('curtainTitle').textContent = q.get('to') ? 'For ' + q.get('to') : 'Special Card for You';
+    el('curtainFrom').textContent = q.get('from') ? 'From ' + q.get('from') : '';
+    el('curtainSub').textContent = 'Tap to view your card';
+    el('curtainSpinner').style.display = 'none';
+    el('btnCurtainPlay').style.display = 'inline-flex';
+    return;
+  }
+  window.__cardP = fetch('/api/card/' + encodeURIComponent(id), window.AbortSignal && AbortSignal.timeout ? { signal: AbortSignal.timeout(10000) } : {}).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
+  window.__cardP.then(function (d) {
+    if (!d || !d.card) {
+      el('curtainTitle').textContent = 'Card could not load';
+      el('curtainSub').textContent = 'Check your internet and try again';
+      el('curtainBtnText').textContent = 'Try Again';
+      el('curtainSpinner').style.display = 'none';
+      el('btnCurtainPlay').style.display = 'inline-flex';
+      el('btnCurtainPlay').onclick = function () { location.reload(); };
+      return;
+    }
+    var c = d.card, rawM = d.media_url || d.media_data || '', m = rawM, video = c.mediaType === 'video' && !!d.media_url;
+    var isCldVid = video && m.indexOf('res.cloudinary.com/') > -1;
+    if (isCldVid) m = m.replace('/video/upload/', '/video/upload/so_0,w_720,q_auto,f_jpg/').replace(/\.(mp4|mov|webm|mkv|avi|m4v)(\?.*)?$/i, '.jpg');
+    if (video && !isCldVid) {
+      var vp = el('curtainVidPoster');
+      if (vp) {
+        vp.onloadeddata = function () { vp.style.display = 'block'; el('cardOpenCurtain').classList.add('has-poster'); };
+        vp.src = rawM + (rawM.indexOf('#') > -1 ? '' : '#t=0.001');
+        vp.style.display = 'block';
+        el('cardOpenCurtain').classList.add('has-poster');
+      }
+    } else if (m) {
+      var p = el('curtainPoster');
+      p.onload = function () { p.style.display = 'block'; el('cardOpenCurtain').classList.add('has-poster'); };
+      p.onerror = function () {
+        if (video) {
+          var vp2 = el('curtainVidPoster');
+          if (vp2) { vp2.src = rawM + (rawM.indexOf('#') > -1 ? '' : '#t=0.001'); vp2.style.display = 'block'; el('cardOpenCurtain').classList.add('has-poster'); }
+        }
+      };
+      if (!p.getAttribute('src')) p.src = m;
+      else if (p.complete && p.naturalWidth > 0) { p.style.display = 'block'; el('cardOpenCurtain').classList.add('has-poster'); }
+    }
+    el('curtainTitle').textContent = c.to ? 'For ' + c.to : 'Special Card for You';
+    el('curtainFrom').textContent = c.from ? 'From ' + c.from : '';
+    el('curtainSub').textContent = video ? 'Video plays with sound' : 'Tap to view your card';
+    el('curtainBtnText').textContent = video ? 'Tap to Play Video' : 'Tap to Open';
+    el('curtainSpinner').style.display = 'none';
+    el('btnCurtainPlay').style.display = 'inline-flex';
+  });
+})();
+</script>
 
 <div id="google_translate_element"></div>
 <div class="app" id="app">
@@ -3793,7 +3864,10 @@ try {
       // On iOS/Safari, attaching createMediaElementSource can mute or distort playback (especially with playbackRate).
       // Bypass Web Audio routing unless EQ is actively enabled with a non-flat preset.
       const eqNeeded = !!(state.eqOn && state.eqPreset && state.eqPreset !== 'flat');
-      if (isSafariIOS && !eqNeeded) return;
+      if ((isSafariIOS || document.body.classList.contains('receiver-mode')) && !eqNeeded) return;
+      if (document.body.classList.contains('receiver-mode') && kind === 'video') return;
+      const link = el.currentSrc || el.src || '';
+      if (/^https?:/i.test(link) && new URL(link, location.href).origin !== location.origin) return;
       const ctx = ensureAudioCtx();
       const eq = ensureEqChain();
       if (!ctx || !eq) return;
@@ -4013,7 +4087,8 @@ try {
       src.connect(g); g.connect(eq);
       src.start(0); activeSource = src; activeGain = g;
     } else if (state.audioMode === 'voice' && state.voiceUrl) {
-      voiceAudioEl.src = state.voiceUrl; voiceAudioEl.volume = vol;
+      if (voiceAudioEl.src !== state.voiceUrl && !voiceAudioEl.src.endsWith(state.voiceUrl)) voiceAudioEl.src = state.voiceUrl;
+      voiceAudioEl.volume = vol;
       connectMediaElToEq(voiceAudioEl, 'voice');
       applyEqGains();
       voiceAudioEl.play().catch(() => {});
@@ -5342,8 +5417,13 @@ try {
     $('finalProgressFill').style.width = '0%';
     $('btnFinalPlayPause').textContent = tr().pause;
     renderCard(true);
-    if (state.mediaType === 'video' && state.videoDuration > 0) {
-      mediaVid.currentTime = state.vTrimOn ? state.trimStart : 0; mediaVid.play().catch(() => {});
+    if (state.mediaType === 'video' && (state.videoDuration > 0 || mediaVid.src)) {
+      if (state.vAudioOn !== false) { mediaVid.muted = false; mediaVid.volume = Math.max(0, Math.min(1, (state.videoVol ?? 100) / 100)); }
+      if (!window._curtainJustStartedVid) {
+        try { mediaVid.currentTime = state.vTrimOn ? (Number(state.trimStart) || 0) : 0; } catch (_) {}
+      }
+      window._curtainJustStartedVid = false;
+      if (mediaVid.paused) mediaVid.play().catch(() => {});
     }
     finalTimer = setInterval(() => {
       if (!fullModal.classList.contains('is-final') || !state.isPlaying) return;
@@ -5641,6 +5721,7 @@ try {
       pFrameOn: !!state.pFrameOn, photoFrame: state.photoFrame,
       vFitOn: !!state.vFitOn, vTrimOn: !!state.vTrimOn, trimStart: state.trimStart || 0, trimEnd: state.trimEnd || 0,
       vSpeedOn: !!state.vSpeedOn, videoSpeed: state.videoSpeed || 1, videoDuration: state.videoDuration || 0,
+      vAudioOn: state.vAudioOn !== false, videoVol: state.videoVol ?? 100,
       audioOn: !!state.audioOn, audioMode: state.audioMode || 'default', tunesOn: !!state.tunesOn,
       audioVol: state.audioVol ?? 75, tuneVol: state.tuneVol ?? 75, eqOn: !!state.eqOn, eqPreset: state.eqPreset || 'pop',
       vizOn: !!state.vizOn, vizStyle: state.vizStyle || 'bars',
@@ -5678,7 +5759,8 @@ try {
   }
 
   async function saveCardToD1() {
-    if (!window.location.href.startsWith('http')) return getShareUrl();
+    if (!window.location.href.startsWith('http')) return null;
+    if (document.body.classList.contains('receiver-mode') && _lastSavedCardUrl) return _lastSavedCardUrl;
     const card = buildCardSharePayload();
     const mediaKey = (state.mediaType !== 'none' ? (state.mediaUrl || '') : '') + '|' + (state.audioMode || '') + '|' + (state.voiceUrl || '') + '|' + (state.customAudioName || '');
     const sig = JSON.stringify(card) + '|' + mediaKey;
@@ -5700,6 +5782,7 @@ try {
         }
         if (tasks.length) await Promise.all(tasks);
 
+        if (state.mediaType === 'video' && !media_url) { window._lastSaveError = 'Video upload failed'; return null; }
         if (state.mediaType === 'photo' && !media_url) media_data = compressPhotoForD1();
         if (state.audioMode === 'custom' && window._cldAudioUrl) card.sharedAudioUrl = window._cldAudioUrl;
         else if (state.audioMode === 'voice' && window._cldVoiceUrl) card.sharedAudioUrl = window._cldVoiceUrl;
@@ -5709,20 +5792,22 @@ try {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ card, media_data, media_url })
         });
-        if (!res.ok) return getShareUrl();
-        const data = await res.json();
+        const data = await res.json().catch(() => null);
+        window._lastSaveError = (data && data.error) || ('Server error ' + res.status);
         if (data && data.ok && data.url) {
           _lastSavedCardUrl = data.url;
           _lastSavedCardSig = sig;
           return data.url;
         }
-      } catch (_) {}
+      } catch (e) { window._lastSaveError = (e && e.message) || 'Network error'; }
       finally { _savingCardPromise = null; }
-      return getShareUrl();
+      return null;
     })();
     return _savingCardPromise;
   }
 
+  const saveFailed = () => showToast('Link not created: ' + (window._lastSaveError || 'try again'));
+  const shareHead = () => `${state.from.trim() ? `From ${state.from.trim()} → ` : ''}To ${state.to.trim() || tr().defaultTo}`;
   async function prepareShareModalAndSave() {
     $('shareLinkInput').value = _lastSavedCardUrl || getShareUrl();
     setShareTab('now');
@@ -5731,7 +5816,8 @@ try {
     const prevVal = input.value;
     input.value = state.lang === 'bn' ? 'আপলোড হচ্ছে ও লিঙ্ক তৈরি হচ্ছে...' : (state.lang === 'hi' ? 'अपलोड हो रहा है...' : 'Uploading & saving link...');
     const savedUrl = await saveCardToD1();
-    input.value = savedUrl || prevVal;
+    input.value = savedUrl || '';
+    if (!savedUrl) saveFailed();
   }
 
   function getShareUrl() {
@@ -5748,8 +5834,8 @@ try {
       return u.toString();
     } catch (_) { return 'https://leadnova.app/?view=1'; }
   }
-  const buildShareTextOnly = () => `${state.to.trim() || tr().defaultTo} — ${state.msg.trim() || tr().defaultMsg}${state.from.trim() ? `\n— ${state.from.trim()} —` : ''}`;
-  const buildThreeLine = () => `${state.to.trim() || tr().defaultTo} — ${state.msg.trim() || tr().defaultMsg}\n${state.from.trim() ? `— ${state.from.trim()} —` : ''}\n${getShareUrl()}`;
+  const shareCaption = () => (state.captionOn && (state.caption || '').trim()) ? state.caption.trim() : '';
+  const buildThreeLine = (urlOverride) => [shareCaption(), shareHead(), urlOverride || getShareUrl()].filter(Boolean).join('\n');
 
   function loadSchedules() {
     try { return JSON.parse(localStorage.getItem(SCHED_KEY) || '[]'); } catch (_) { return []; }
@@ -5867,7 +5953,7 @@ try {
   $('tabShareNow').addEventListener('click', () => setShareTab('now'));
   $('tabShareSched').addEventListener('click', () => setShareTab('sched'));
   $('btnCloseShare').addEventListener('click', () => $('shareModal').classList.remove('visible'));
-  $('btnShareWA').addEventListener('click', async () => { const u = await saveCardToD1(); $('shareLinkInput').value = u; window.open('https://wa.me/?text=' + encodeURIComponent(buildThreeLine()), '_blank', 'noopener'); });
+  $('btnShareWA').addEventListener('click', async () => { const u = await saveCardToD1(); if (!u) return saveFailed(); $('shareLinkInput').value = u; window.open('https://wa.me/?text=' + encodeURIComponent(buildThreeLine(u)), '_blank', 'noopener'); });
   async function copyTextSafe(text) {
     if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
       try { await navigator.clipboard.writeText(text); return true; } catch (_) {}
@@ -5883,17 +5969,17 @@ try {
     } catch (_) { return false; }
   }
   $('btnShareNative').addEventListener('click', async () => {
-    const url = await saveCardToD1(); $('shareLinkInput').value = url;
+    const url = await saveCardToD1(); if (!url) return saveFailed(); $('shareLinkInput').value = url;
     if (navigator.share) {
-      navigator.share({ title: 'LeadNova Studio', text: buildShareTextOnly(), url }).catch(() => {});
+      navigator.share({ title: 'LeadNova Studio', text: [shareCaption(), shareHead()].filter(Boolean).join('\n'), url }).catch(() => {});
     } else {
-      const ok = await copyTextSafe(buildThreeLine());
+      const ok = await copyTextSafe(buildThreeLine(url));
       showToast(ok ? 'Copied link for sharing ✓' : 'Select link & copy manually');
     }
   });
   $('btnShareCopy').addEventListener('click', async () => {
-    const u = await saveCardToD1(); $('shareLinkInput').value = u;
-    const ok = await copyTextSafe(buildThreeLine());
+    const u = await saveCardToD1(); if (!u) return saveFailed(); $('shareLinkInput').value = u;
+    const ok = await copyTextSafe(buildThreeLine(u));
     if (ok) {
       $('btnShareCopy').textContent = tr().copied;
       setTimeout(() => { $('btnShareCopy').textContent = tr().copyLink; }, 1600);
@@ -5911,14 +5997,16 @@ try {
       $('schedDateTime').value = toLocalInputVal(d);
     });
   });
-  $('btnSaveSchedule').addEventListener('click', () => {
+  $('btnSaveSchedule').addEventListener('click', async () => {
     const val = $('schedDateTime').value;
     if (!val) return showToast('Pick date & time');
     const when = new Date(val).getTime();
     if (isNaN(when) || when <= Date.now() - 30000) return showToast('Choose a future time');
     const rec = $('schedRecipient').value.trim();
+    const u = await saveCardToD1();
+    if (!u) return saveFailed();
     const list = loadSchedules();
-    list.push({ id: String(Date.now()), recipient: rec, when, text: buildThreeLine(), notified: false });
+    list.push({ id: String(Date.now()), recipient: rec, when, text: buildThreeLine(u), notified: false });
     saveSchedules(list);
     $('schedRecipient').value = '';
     renderSchedules();
@@ -5956,7 +6044,8 @@ try {
   const _initCardId = (new URLSearchParams(window.location.search).get('card') || '').trim();
   if (!_initCardId && new URLSearchParams(window.location.search).get('view') === '1') {
     document.body.classList.add('receiver-mode');
-    openFullscreen(true); startFinalPlayback();
+    openFullscreen(true);
+    setTimeout(() => showCurtainReady(state, false, () => { startFinalPlayback(); }), 0);
   }
   // Load shared card cleanly behind curtain -> Tap to Open & Play with FULL SOUND!
   function showCurtainReady(card, isVideo, onPlay) {
@@ -5972,15 +6061,71 @@ try {
     const fromN = (card && card.from || '').trim();
     if (titleEl) titleEl.textContent = toN ? `For ${toN}` : 'Special Card for You';
     if (fromEl) fromEl.textContent = fromN ? `From ${fromN}` : '';
-    if (subEl) subEl.textContent = isVideo ? '🔊 Tap below to play with sound' : '✨ Tap below to view card';
-    playBtn.textContent = isVideo ? '▶ Tap to Play' : '✨ Tap to Open';
+    if (subEl) subEl.textContent = isVideo ? 'Video plays with sound' : 'Tap to view your card';
+    $('curtainBtnText').textContent = isVideo ? 'Tap to Play Video' : 'Tap to Open';
     playBtn.style.display = 'inline-flex';
     document.documentElement.classList.add('card-ready');
-    playBtn.onclick = () => {
+    const open = () => {
+      playBtn.classList.remove('busy');
       curtain.classList.add('hide');
-      setTimeout(() => { curtain.style.display = 'none'; document.documentElement.classList.remove('is-card-link'); }, 380);
-      onPlay();
+      setTimeout(() => {
+        curtain.style.display = 'none';
+        const vp = $('curtainVidPoster');
+        if (vp) { try { vp.pause(); vp.removeAttribute('src'); vp.load(); } catch (_) {} }
+        document.documentElement.classList.remove('is-card-link');
+      }, 380);
     };
+    playBtn.onclick = () => {
+      // Unlock audio & start media SYNCHRONOUSLY inside the user tap gesture so WhatsApp/Chrome allow full sound
+      setIosAudioSessionPlayback();
+      try { ensureAudioCtx(); if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {}); } catch (_) {}
+      if (!isVideo) {
+        open();
+        onPlay();
+        return;
+      }
+      playBtn.classList.add('busy');
+      try {
+        state.vAudioOn = (card && card.vAudioOn !== undefined) ? !!card.vAudioOn : true;
+        const targetVol = Math.max(0, Math.min(1, ((card && card.videoVol !== undefined ? Number(card.videoVol) : 100) / 100)));
+        mediaVid.muted = !state.vAudioOn;
+        mediaVid.volume = targetVol > 0 ? targetVol : 1;
+        mediaVid.removeAttribute('muted');
+        if (state.vTrimOn && Number(state.trimStart) > 0) {
+          mediaVid.currentTime = Number(state.trimStart) || 0;
+        }
+      } catch (_) {}
+      // Start companion audio/voice inside the exact same tap gesture if enabled
+      try {
+        if (state.audioOn && state.audioMode === 'voice' && state.voiceUrl) {
+          voiceAudioEl.src = state.voiceUrl;
+          voiceAudioEl.volume = Math.max(0, Math.min(1, (state.audioVol ?? 75) / 100));
+          voiceAudioEl.play().catch(() => {});
+        }
+      } catch (_) {}
+      window._curtainJustStartedVid = true;
+      const p = mediaVid.play();
+      const go = () => {
+        // Ensure video stays unmuted after curtain lifts
+        if (state.vAudioOn !== false) {
+          mediaVid.muted = false;
+          mediaVid.volume = Math.max(0, Math.min(1, (state.videoVol ?? 100) / 100)) || 1;
+        }
+        open();
+        onPlay();
+      };
+      if (p && p.then) {
+        p.then(go).catch(() => {
+          // If unmuted play was rejected (e.g., user tapped too early before load), keep button ready for direct tap
+          window._curtainJustStartedVid = false;
+          playBtn.classList.remove('busy');
+        });
+      } else {
+        go();
+      }
+    };
+    // If user tapped early while loading, do NOT call play() outside user gesture — keep button visibly ready for a clean 1-tap play with sound
+    if (window.__tapped) { window.__tapped = false; playBtn.classList.remove('busy'); }
   }
 
   function waitMediaReady(isVideo, url, timeoutMs = 4500) {
@@ -6011,14 +6156,8 @@ try {
       const _cid = (_sp.get('card') || '').trim();
       if (!_cid || !/^[a-zA-Z0-9_-]{4,24}$/.test(_cid)) return;
       document.body.classList.add('receiver-mode');
-      const res = await fetch('/api/card/' + encodeURIComponent(_cid));
-      if (!res.ok) {
-        showCurtainReady(null, false, () => { openFullscreen(true); startFinalPlayback(); });
-        return;
-      }
-      const data = await res.json();
+      const data = await window.__cardP;
       if (!data || !data.ok || !data.card) {
-        showCurtainReady(null, false, () => { openFullscreen(true); startFinalPlayback(); });
         return;
       }
       Object.assign(state, data.card);
@@ -6027,8 +6166,14 @@ try {
       if (isVid) {
         state.mediaType = 'video';
         state.mediaUrl = mUrl;
+        if (data.card.vAudioOn === undefined) state.vAudioOn = true;
+        if (data.card.videoVol === undefined) state.videoVol = 100;
         mediaVid.preload = 'auto';
         mediaVid.playsInline = true;
+        mediaVid.setAttribute('playsinline', '');
+        mediaVid.setAttribute('webkit-playsinline', '');
+        mediaVid.muted = !state.vAudioOn;
+        mediaVid.volume = Math.max(0, Math.min(1, (state.videoVol ?? 100) / 100)) || 1;
         mediaVid.src = mUrl;
         try { mediaVid.load(); } catch (_) {}
       } else if (mUrl) {
@@ -6051,17 +6196,9 @@ try {
       renderControls();
       initParticles();
       openFullscreen(true);
-      await waitMediaReady(isVid, mUrl || data.media_data, 5000);
+      if (!isVid) await waitMediaReady(false, mUrl || data.media_data, 1500);
+      window._cldMediaUrl = mUrl;
       showCurtainReady(data.card, isVid, () => {
-        if (isVid) {
-          try {
-            mediaVid.muted = false;
-            mediaVid.volume = 1;
-            mediaVid.currentTime = Math.max(0, state.vTrimOn ? (Number(state.trimStart) || 0) : 0);
-            const p = mediaVid.play();
-            if (p && typeof p.catch === 'function') p.catch(() => {});
-          } catch (_) {}
-        }
         startFinalPlayback();
         try { syncAudio(); } catch (_) {}
       });
