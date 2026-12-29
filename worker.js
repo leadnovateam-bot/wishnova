@@ -174,16 +174,23 @@ export default {
           `<meta name="twitter:card" content="${ogImage ? "summary_large_image" : "summary"}">\n` +
           `<meta name="twitter:title" content="${escAttr(ogTitle)}">\n`;
         if (ogImage) {
-          metaHtml += `<meta property="og:image" content="${escAttr(ogImage)}">
-` +
-            `<meta property="og:image:secure_url" content="${escAttr(ogImage)}">
-` +
-            `<meta property="og:image:type" content="image/jpeg">
-` +
-            `<meta property="og:image:width" content="720">
-` +
-            `<meta name="twitter:image" content="${escAttr(ogImage)}">
-`;
+          metaHtml += `<meta property="og:image" content="${escAttr(ogImage)}">\n` +
+            `<meta property="og:image:secure_url" content="${escAttr(ogImage)}">\n` +
+            `<meta property="og:image:type" content="image/jpeg">\n` +
+            `<meta name="twitter:image" content="${escAttr(ogImage)}">\n`;
+        }
+
+        // Fast tiny HTML response for WhatsApp / social link-preview crawlers
+        const ua = (request.headers.get("User-Agent") || "").toLowerCase();
+        if (ua.includes("whatsapp") || ua.includes("facebookexternalhit") || ua.includes("twitterbot") || ua.includes("telegrambot")) {
+          const botHtml = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>${escAttr(ogTitle)}</title>${metaHtml}</head><body></body></html>`;
+          return new Response(botHtml, {
+            status: 200,
+            headers: {
+              "Content-Type": "text/html; charset=utf-8",
+              "Cache-Control": "public, max-age=300",
+            },
+          });
         }
 
         const origHtml = await assetRes.text();
