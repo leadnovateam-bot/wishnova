@@ -1457,8 +1457,55 @@
   #langBusy i { width: 42px; height: 42px; border-radius: 50%; border: 4px solid rgba(255,255,255,.3); border-top-color: #fff; animation: langspin .8s linear infinite; }
   @keyframes langspin { to { transform: rotate(360deg); } }
 </style>
+<script>
+try {
+  var _qCard = (new URLSearchParams(window.location.search).get('card') || '').trim();
+  if (_qCard || new URLSearchParams(window.location.search).get('view') === '1') {
+    document.documentElement.classList.add('is-card-link');
+  }
+} catch (_) {}
+</script>
+<style>
+  html.is-card-link .app { opacity: 0 !important; pointer-events: none !important; }
+  html.is-card-link.card-ready .app { opacity: 1 !important; pointer-events: auto !important; }
+  #cardOpenCurtain {
+    position: fixed; inset: 0; z-index: 999999; display: none;
+    flex-direction: column; align-items: center; justify-content: center; gap: 18px;
+    background: radial-gradient(circle at 50% 35%, #2b1d07 0%, #090704 75%);
+    color: #fff8db; font-family: system-ui, -apple-system, sans-serif; text-align: center; padding: 24px;
+    transition: opacity 0.35s ease;
+  }
+  html.is-card-link #cardOpenCurtain { display: flex; }
+  #cardOpenCurtain.hide { opacity: 0; pointer-events: none; }
+  .curtain-spinner {
+    width: 48px; height: 48px; border-radius: 50%;
+    border: 4px solid rgba(245,197,66,0.25); border-top-color: #f5c542;
+    animation: curSpin 0.85s linear infinite;
+  }
+  @keyframes curSpin { to { transform: rotate(360deg); } }
+  .curtain-from { font-size: 15px; opacity: 0.9; font-weight: 600; letter-spacing: 0.2px; }
+  .curtain-title { font-size: 22px; font-weight: 800; color: #f5c542; line-height: 1.3; }
+  .curtain-play-btn {
+    display: none; align-items: center; justify-content: center; gap: 10px;
+    padding: 16px 34px; border-radius: 999px; border: none; cursor: pointer;
+    background: linear-gradient(135deg, #facc15 0%, #f59e0b 55%, #ea580c 100%);
+    color: #1f1100; font-size: 18px; font-weight: 900;
+    box-shadow: 0 10px 32px rgba(245,158,11,0.55);
+    animation: curPulse 1.4s ease-in-out infinite;
+  }
+  @keyframes curPulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.06); } }
+  .curtain-sub { font-size: 13px; opacity: 0.78; }
+</style>
 </head>
 <body>
+<div id="cardOpenCurtain">
+  <div class="curtain-spinner" id="curtainSpinner"></div>
+  <div class="curtain-title" id="curtainTitle">Loading your card...</div>
+  <div class="curtain-from" id="curtainFrom"></div>
+  <button type="button" class="curtain-play-btn" id="btnCurtainPlay">▶ Tap to Open</button>
+  <div class="curtain-sub" id="curtainSub">Please wait a moment</div>
+</div>
+
 <div id="google_translate_element"></div>
 <div class="app" id="app">
   <div class="toast" id="toast"></div>
@@ -5911,21 +5958,77 @@
     document.body.classList.add('receiver-mode');
     openFullscreen(true); startFinalPlayback();
   }
-  // Load shared card from Cloudflare D1 (+ Cloudinary photo/video/audio) if ?card=<ID> is present
+  // Load shared card cleanly behind curtain -> Tap to Open & Play with FULL SOUND!
+  function showCurtainReady(card, isVideo, onPlay) {
+    const curtain = $('cardOpenCurtain');
+    const spinner = $('curtainSpinner');
+    const titleEl = $('curtainTitle');
+    const fromEl = $('curtainFrom');
+    const playBtn = $('btnCurtainPlay');
+    const subEl = $('curtainSub');
+    if (!curtain || !playBtn) { onPlay(); return; }
+    if (spinner) spinner.style.display = 'none';
+    const toN = (card && card.to || '').trim();
+    const fromN = (card && card.from || '').trim();
+    if (titleEl) titleEl.textContent = toN ? `For ${toN}` : 'Special Card for You';
+    if (fromEl) fromEl.textContent = fromN ? `From ${fromN}` : '';
+    if (subEl) subEl.textContent = isVideo ? '🔊 Tap below to play with sound' : '✨ Tap below to view card';
+    playBtn.textContent = isVideo ? '▶ Tap to Play' : '✨ Tap to Open';
+    playBtn.style.display = 'inline-flex';
+    document.documentElement.classList.add('card-ready');
+    playBtn.onclick = () => {
+      curtain.classList.add('hide');
+      setTimeout(() => { curtain.style.display = 'none'; document.documentElement.classList.remove('is-card-link'); }, 380);
+      onPlay();
+    };
+  }
+
+  function waitMediaReady(isVideo, url, timeoutMs = 4500) {
+    return new Promise(resolve => {
+      let done = false;
+      const finish = () => { if (!done) { done = true; resolve(); } };
+      const t = setTimeout(finish, timeoutMs);
+      if (isVideo) {
+        const onOk = () => { clearTimeout(t); finish(); };
+        if (mediaVid.readyState >= 2) { onOk(); return; }
+        mediaVid.addEventListener('canplay', onOk, { once: true });
+        mediaVid.addEventListener('loadeddata', onOk, { once: true });
+        mediaVid.addEventListener('error', onOk, { once: true });
+      } else if (url) {
+        const onOk = () => { clearTimeout(t); finish(); };
+        if (mediaImg.complete && mediaImg.naturalWidth > 0) { onOk(); return; }
+        mediaImg.addEventListener('load', onOk, { once: true });
+        mediaImg.addEventListener('error', onOk, { once: true });
+      } else {
+        clearTimeout(t); finish();
+      }
+    });
+  }
+
   (async () => {
     try {
-      const _cid = (new URLSearchParams(window.location.search).get('card') || '').trim();
+      const _sp = new URLSearchParams(window.location.search);
+      const _cid = (_sp.get('card') || '').trim();
       if (!_cid || !/^[a-zA-Z0-9_-]{4,24}$/.test(_cid)) return;
       document.body.classList.add('receiver-mode');
       const res = await fetch('/api/card/' + encodeURIComponent(_cid));
-      if (!res.ok) return;
+      if (!res.ok) {
+        showCurtainReady(null, false, () => { openFullscreen(true); startFinalPlayback(); });
+        return;
+      }
       const data = await res.json();
-      if (!data || !data.ok || !data.card) return;
+      if (!data || !data.ok || !data.card) {
+        showCurtainReady(null, false, () => { openFullscreen(true); startFinalPlayback(); });
+        return;
+      }
       Object.assign(state, data.card);
       const mUrl = (data.media_url && data.media_url.startsWith('https://')) ? data.media_url : null;
-      if (state.mediaType === 'video' && mUrl) {
+      const isVid = state.mediaType === 'video' && !!mUrl;
+      if (isVid) {
         state.mediaType = 'video';
         state.mediaUrl = mUrl;
+        mediaVid.preload = 'auto';
+        mediaVid.playsInline = true;
         mediaVid.src = mUrl;
         try { mediaVid.load(); } catch (_) {}
       } else if (mUrl) {
@@ -5941,15 +6044,30 @@
         state.audioOn = true;
         state.audioMode = 'voice';
         state.voiceUrl = data.card.sharedAudioUrl;
-        try { voiceAudioEl.src = data.card.sharedAudioUrl; voiceAudioEl.load(); } catch (_) {}
+        try { voiceAudioEl.src = data.card.sharedAudioUrl; voiceAudioEl.preload = 'auto'; voiceAudioEl.load(); } catch (_) {}
       }
       _lastSavedCardUrl = window.location.href;
-      renderCard(true);
+      renderCard(false);
       renderControls();
       initParticles();
       openFullscreen(true);
-      startFinalPlayback();
-    } catch (_) {}
+      await waitMediaReady(isVid, mUrl || data.media_data, 5000);
+      showCurtainReady(data.card, isVid, () => {
+        if (isVid) {
+          try {
+            mediaVid.muted = false;
+            mediaVid.volume = 1;
+            mediaVid.currentTime = Math.max(0, state.vTrimOn ? (Number(state.trimStart) || 0) : 0);
+            const p = mediaVid.play();
+            if (p && typeof p.catch === 'function') p.catch(() => {});
+          } catch (_) {}
+        }
+        startFinalPlayback();
+        try { syncAudio(); } catch (_) {}
+      });
+    } catch (_) {
+      showCurtainReady(null, false, () => { openFullscreen(true); startFinalPlayback(); });
+    }
   })();
   /* ===== DESKTOP KEYBOARD SHORTCUTS (WINDOWS / MAC, ZERO MOBILE IMPACT) ===== */
   document.addEventListener('keydown', e => {
