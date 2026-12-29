@@ -328,7 +328,7 @@
   .viz-box {
     position: absolute; z-index: 18; display: none;
     left: 50%; top: 88%; transform: translate(-50%, -50%);
-    width: 68%; height: 28px;
+    width: 68%; height: 76px;
     align-items: center; justify-content: center;
     border: 1.5px dashed transparent; border-radius: 10px; padding: 2px 4px;
     cursor: grab; touch-action: none; -webkit-user-select: none; user-select: none;
@@ -340,6 +340,51 @@
   .viz-box.selected .box-del, .viz-box.selected .box-resize { display: flex; }
   .viz-box.locked { cursor: default; border-color: transparent !important; background: transparent !important; pointer-events: none; }
   .viz-box.locked .box-del, .viz-box.locked .box-resize { display: none !important; }
+
+  /* ===== v15: 9-BAND EQ + PHONE PICKER + RED NOTE ===== */
+  .eq-bands-wrap {
+    display: grid; grid-template-columns: repeat(9, minmax(0, 1fr));
+    gap: 4px; margin-top: 10px; padding: 8px 6px 6px;
+    border-radius: 12px; background: rgba(0,0,0,0.22);
+    border: 1px solid rgba(255,255,255,0.08);
+  }
+  .eq-band-col {
+    display: flex; flex-direction: column; align-items: center; gap: 4px;
+  }
+  .eq-band-val {
+    font-size: 9px; font-weight: 700; color: #facc15; line-height: 1;
+    font-variant-numeric: tabular-nums;
+  }
+  .eq-band-slider-wrap {
+    width: 24px; height: 78px; display: flex; align-items: center; justify-content: center;
+  }
+  .eq-band-slider {
+    width: 72px; height: 18px; margin: 0;
+    transform: rotate(-90deg); transform-origin: center;
+    accent-color: #22d3ee; cursor: pointer;
+  }
+  .eq-band-lbl {
+    font-size: 9px; font-weight: 700; color: rgba(255,255,255,0.78); line-height: 1;
+  }
+  .phone-pick-wrap {
+    display: flex; align-items: stretch; gap: 5px; width: 100%;
+  }
+  .phone-pick-wrap input[type="tel"] {
+    flex: 1 1 auto; min-width: 0;
+  }
+  .phone-pick-btn {
+    flex: 0 0 38px; width: 38px; min-height: 36px;
+    display: inline-flex; align-items: center; justify-content: center;
+    border-radius: 10px; border: 1px solid rgba(34,211,238,0.45);
+    background: rgba(34,211,238,0.14); color: #fff; font-size: 16px;
+    cursor: pointer; padding: 0; touch-action: manipulation;
+  }
+  .phone-pick-btn:active { transform: scale(0.95); }
+  .phone-iphone-note {
+    margin-top: 6px; padding: 6px 10px; border-radius: 8px;
+    background: rgba(220, 38, 38, 0.92); color: #fff;
+    font-size: 11px; font-weight: 700; text-align: center; line-height: 1.3;
+  }
   .viz-canvas {
     width: 100%; height: 100%; display: block; pointer-events: none;
   }
@@ -1548,7 +1593,7 @@ try {
   <div class="curtain-from" id="curtainFrom"></div>
   <button type="button" class="curtain-play-btn" id="btnCurtainPlay"><span class="pi"></span><span id="curtainBtnText">Tap to Open</span></button>
   <div class="curtain-sub" id="curtainSub"></div>
-  <div style="position:absolute;right:10px;bottom:6px;font-size:11px;opacity:.5">v14</div>
+  <div style="position:absolute;right:10px;bottom:6px;font-size:11px;opacity:.5">v16</div>
 </div>
 <script>
 (function () {
@@ -1865,7 +1910,10 @@ try {
               </div>
               <div class="field">
                 <label for="inpToPhone"><span data-i18n="lblToPhone">Receiver Phone</span><span class="req-star">*</span></label>
-                <input type="tel" id="inpToPhone" maxlength="16" placeholder="10-digit mobile" required>
+                <div class="phone-pick-wrap">
+                  <input type="tel" id="inpToPhone" maxlength="16" placeholder="10-digit mobile" required>
+                  <button type="button" class="phone-pick-btn" id="btnPickToPhone" title="Contacts" aria-label="Pick receiver phone">📒</button>
+                </div>
               </div>
             </div>
             <div class="field-row">
@@ -1875,9 +1923,13 @@ try {
               </div>
               <div class="field">
                 <label for="inpFromPhone"><span data-i18n="lblFromPhone">Sender Phone</span><span class="req-star">*</span></label>
-                <input type="tel" id="inpFromPhone" maxlength="16" placeholder="10-digit mobile" required>
+                <div class="phone-pick-wrap">
+                  <input type="tel" id="inpFromPhone" maxlength="16" placeholder="10-digit mobile" required>
+                  <button type="button" class="phone-pick-btn" id="btnPickFromPhone" title="Contacts" aria-label="Pick sender phone">📒</button>
+                </div>
               </div>
             </div>
+            <div class="phone-iphone-note" data-i18n="phoneIphoneNote">On iPhone, type or copy-paste.</div>
             <div class="mod-sub-tip phone-privacy-note" data-i18n="phonePrivacyNote">🔒 Numbers stay private for your dashboard only and are never shared in the link or message.</div>
             <div class="field">
               <label for="inpMsg" data-i18n="lblMsg">Greeting Message</label>
@@ -2420,7 +2472,8 @@ try {
             <div class="mod-head-right"><button type="button" class="mod-reset-btn" data-mod-reset="audioEq" title="Reset" aria-label="Reset audioEq">↺</button><span class="mod-status off" id="stEq">OFF</span></div>
           </div>
           <div class="mod-body"><div class="chip-grid-5" id="eqGrid"></div>
-          <label style="display:flex;gap:8px;align-items:center;margin-top:8px"><span>Strength</span><input type="range" id="rngEqAmt" min="0" max="150" step="5" value="100" style="flex:1"><span id="valEqAmt">100%</span></label></div>
+          <label style="display:flex;gap:8px;align-items:center;margin-top:8px"><span>Strength</span><input type="range" id="rngEqAmt" min="0" max="150" step="5" value="100" style="flex:1"><span id="valEqAmt">100%</span></label>
+          <div class="eq-bands-wrap" id="eqBandsGrid"></div></div>
         </div>
 
         <div class="mod-card" data-mod="audioViz">
@@ -2440,8 +2493,8 @@ try {
                 <input type="range" id="rngVizW" min="25" max="96" value="68">
               </div>
               <div class="slider-box">
-                <label><span data-i18n="lblVizH">Height</span><span id="valVizH">28px</span></label>
-                <input type="range" id="rngVizH" min="16" max="70" value="28">
+                <label><span data-i18n="lblVizH">Height</span><span id="valVizH">76px</span></label>
+                <input type="range" id="rngVizH" min="24" max="200" value="76">
               </div>
             </div>
             <div class="mod-sub-tip" data-i18n="stkDragTip">Tap &amp; drag on the card. Tap outside to hide box.</div>
@@ -2838,7 +2891,7 @@ try {
       audioTitle:'Audio, EQ & Visualizer', modAudio:'Background Music / Voice',
       aDefault:'🔔 Chime', aCustom:'🎧 Song', aVoice:'🎙️ Voice',
       btnPickAudio:'🎵 Choose Any Audio', btnRecStart:'🎙️ Start Recording', noFile:'No file selected', recHint:'Tap mic (up to 20s)',
-      modEq:'Sound EQ Style (5)', modViz:'Live Voice / Beat Graphic (5)',
+      modEq:'9-Band Equalizer (EQ)', phoneIphoneNote:'On iPhone, type or copy-paste.', modViz:'Live Voice / Beat Graphic (5)',
       revealTitle:'End Greeting Poster', revealTip:'Slides in smoothly near the lower part before playback ends.',
       btnShowPoster:'👁️ Preview End Poster', btnHidePoster:'↩️ Hide Poster',
       modReveal:'Show Poster at End', lblPosterDesign:'Poster Design (10)', rvDesigns:['Palace','Sunburst','Film','Aurora','Jewel','Scroll','Cyber','Petal','Magazine','Badge'], lblPosterLook:'Poster Color (5)', lblRvWidth:'Width', lblRvHeight:'Height', lblTimeline:'Live Timeline', lblPosterAnim:'Poster Motion (5)', lblPosterSpeed:'Poster Speed', rvSpeeds:['Slow','Normal','Fast'], vFitTitle:'Video Fit & Zoom', lblPosterIcon:'Center Emblem (5)',
@@ -2889,7 +2942,7 @@ try {
       audioTitle:'অডিও, EQ ও গ্রাফিক', modAudio:'ব্যাকগ্রাউন্ড মিউজিক / ভয়েস',
       aDefault:'🔔 সুর', aCustom:'🎧 গান', aVoice:'🎙️ ভয়েস',
       btnPickAudio:'🎵 যেকোনো অডিও', btnRecStart:'🎙️ রেকর্ড শুরু', noFile:'কোনো ফাইল নেই', recHint:'সর্বোচ্চ ২০ সেকেন্ড',
-      modEq:'সাউন্ড EQ স্টাইল (৫টি)', modViz:'ভয়েস / বিট গ্রাফিক (৫টি)',
+      modEq:'৯-ব্যান্ড ইকুয়ালাইজার (EQ)', phoneIphoneNote:'iPhone-এ টাইপ বা কপি-পেস্ট করুন।', modViz:'ভয়েস / বিট গ্রাফিক (৫টি)',
       revealTitle:'শেষের শুভেচ্ছা পোস্টার', revealTip:'শেষ হওয়ার আগে নিচের দিকে ধীরে ও সুন্দরভাবে আসবে।',
       btnShowPoster:'👁️ পোস্টার দেখুন', btnHidePoster:'↩️ পোস্টার লুকান',
       modReveal:'শেষে পোস্টার দেখান', lblPosterDesign:'পোস্টার ডিজাইন (১০টি)', rvDesigns:['প্যালেস','সানবার্স্ট','ফিল্ম','অরোরা','জুয়েল','স্ক্রল','সাইবার','পাপড়ি','ম্যাগাজিন','ব্যাজ'], lblPosterLook:'পোস্টার রঙ (৫টি)', lblRvWidth:'চওড়া', lblRvHeight:'উচ্চতা', lblTimeline:'লাইভ টাইমলাইন', lblPosterAnim:'পোস্টার মোশন (৫টি)', lblPosterSpeed:'পোস্টার স্পিড', rvSpeeds:['স্লো','নরমাল','ফাস্ট'], vFitTitle:'ভিডিও ফিট ও জুম', lblPosterIcon:'মাঝের চিহ্ন (৫টি)',
@@ -2940,7 +2993,7 @@ try {
       audioTitle:'ऑडियो, EQ और ग्राफ़िक', modAudio:'बैकग्राउंड म्यूज़िक / वॉइस',
       aDefault:'🔔 धुन', aCustom:'🎧 गाना', aVoice:'🎙️ वॉइस',
       btnPickAudio:'🎵 कोई भी ऑडियो', btnRecStart:'🎙️ रिकॉर्ड शुरू', noFile:'कोई फ़ाइल नहीं', recHint:'20 सेकंड तक',
-      modEq:'साउंड EQ स्टाइल (5)', modViz:'वॉइस / बीट ग्राफ़िक (5)',
+      modEq:'9-बैंड इक्वलाइज़र (EQ)', phoneIphoneNote:'iPhone पर टाइप या कॉपी-पेस्ट करें।', modViz:'वॉइस / बीट ग्राफ़िक (5)',
       revealTitle:'आख़िरी पोस्टर', revealTip:'वीडियो ख़त्म होने से पहले नीचे की तरफ़ धीरे-धीरे आएगा।',
       btnShowPoster:'👁️ पोस्टर देखें', btnHidePoster:'↩️ पोस्टर छिपाएँ',
       modReveal:'अंत में पोस्टर दिखाएँ', lblPosterDesign:'पोस्टर डिज़ाइन (10)', rvDesigns:['पैलेस','सनबर्स्ट','फिल्म','अरोरा','ज्वेल','स्क्रॉल','साइबर','पंखुड़ी','मैगज़ीन','बैज'], lblPosterLook:'पोस्टर रंग (5)', lblRvWidth:'चौड़ाई', lblRvHeight:'ऊंचाई', lblTimeline:'लाइव टाइमलाइन', lblPosterAnim:'पोस्टर मोशन (5)', lblPosterSpeed:'पोस्टर स्पीड', rvSpeeds:['स्लो','नॉर्मल','फ़ास्ट'], vFitTitle:'वीडियो फिट और ज़ूम', lblPosterIcon:'सेंटर चिन्ह (5)',
@@ -3404,8 +3457,8 @@ try {
       stickersOn: false, stickerGlyph: '✨', stickerAnim: 'anim-obj-float', stickerSize: 40, stkX: 50, stkY: 36,
       selectedObj: null, // 'logo' | 'sticker' | null
       audioOn: false, audioMode: 'default', tunesOn: false, audioVol: 75, tuneVol: 75,
-      eqOn: false, eqPreset: 'pop', eqAmt: 100,
-      vizOn: false, vizStyle: 'bars', vizX: 50, vizY: 88, vizW: 68, vizH: 28,
+      eqOn: false, eqPreset: 'pop', eqAmt: 100, eqGains: [4,3,1,-1,-2,1,3,5,4],
+      vizOn: false, vizStyle: 'bars', vizX: 50, vizY: 88, vizW: 68, vizH: 76,
       customAudioBuffer: null, customAudioName: '', voiceUrl: null,
       revealOn: true, revealDesign: 'rv-design-palace', revealStyle: 'reveal-style-gold', revealAnim: 'rv-fade', revealSpeed: 'slow', revealWidth: 88, revealHeight: 100, revealElem: '✨',
       adjOn: true, adjFilterId: 'none', adjFilterInt: 100, adjBright: 100, adjContrast: 100, adjSat: 100, adjWarm: 0, adjHigh: 0, adjShad: 0, adjSharp: 0, adjHue: 0, adjBlur: 0, adjFade: 0, adjVig: 0, adjGrain: 0,
@@ -3828,7 +3881,17 @@ try {
 
   /* ===== WEB AUDIO + 5 REAL EQ PRESETS + SILENCE TRIM + FADE IN/OUT + LOOP ===== */
   let audioCtx = null, melodyInterval = null, tuneInterval = null, tuneGain = null, activeSource = null, activeGain = null;
-  let eqInput = null, eqBass = null, eqMid = null, eqTreble = null, eqComp = null, vizAnalyser = null, vizData = null;
+  const EQ_FREQS = [60, 170, 310, 600, 1000, 3000, 6000, 12000, 16000];
+  const EQ_LABELS = ['60', '170', '310', '600', '1k', '3k', '6k', '12k', '16k'];
+  const EQ_PRESET_MAP = {
+    flat:    [0, 0, 0, 0, 0, 0, 0, 0, 0],
+    pop:     [4, 3, 1, -1, -2, 1, 3, 5, 4],
+    jazz:    [4, 3, 2, 1, 2, 1, -1, -2, -3],
+    classic: [-2, -1, 0, 0, 0, 1, 3, 5, 6],
+    bass:    [10, 8, 5, 1, -1, -2, -2, -3, -3],
+    vocal:   [-6, -4, -2, 2, 6, 6, 3, 0, -2]
+  };
+  let eqInput = null, eqBands = [], eqComp = null, vizAnalyser = null, vizData = null;
   let voiceSourceNode = null, vidSourceNode = null, vidGainNode = null;
   const voiceAudioEl = new Audio(); voiceAudioEl.loop = true;
   let noteIdx = 0;
@@ -3861,24 +3924,32 @@ try {
     if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
     return audioCtx;
   }
+  function getEqGainsArray() {
+    if (Array.isArray(state.eqGains) && state.eqGains.length === 9) return state.eqGains;
+    return (EQ_PRESET_MAP[state.eqPreset] || EQ_PRESET_MAP.flat).slice();
+  }
   function ensureEqChain() {
     const ctx = ensureAudioCtx();
     if (!ctx) return null;
     if (eqInput) return eqInput;
     eqInput = ctx.createGain();
-    eqBass = ctx.createBiquadFilter(); eqBass.type = 'lowshelf'; eqBass.frequency.value = 180;
-    eqMid = ctx.createBiquadFilter(); eqMid.type = 'peaking'; eqMid.frequency.value = 1150; eqMid.Q.value = 1.05;
-    eqTreble = ctx.createBiquadFilter(); eqTreble.type = 'highshelf'; eqTreble.frequency.value = 3400;
+    eqBands = EQ_FREQS.map((freq, idx) => {
+      const f = ctx.createBiquadFilter();
+      f.type = idx === 0 ? 'lowshelf' : (idx === EQ_FREQS.length - 1 ? 'highshelf' : 'peaking');
+      f.frequency.value = freq;
+      if (f.type === 'peaking') f.Q.value = 1.15;
+      f.gain.value = 0;
+      return f;
+    });
     eqComp = ctx.createDynamicsCompressor();
     eqComp.threshold.value = -6; eqComp.knee.value = 0; eqComp.ratio.value = 20; eqComp.attack.value = 0.003; eqComp.release.value = 0.2;
-    eqInput.connect(eqBass);
-    eqBass.connect(eqMid);
-    eqMid.connect(eqTreble);
-    eqTreble.connect(eqComp);
+    let prev = eqInput;
+    eqBands.forEach(node => { prev.connect(node); prev = node; });
+    prev.connect(eqComp);
     if (!vizAnalyser) {
       vizAnalyser = ctx.createAnalyser();
       vizAnalyser.fftSize = 128;
-      vizAnalyser.smoothingTimeConstant = 0.78;
+      vizAnalyser.smoothingTimeConstant = 0.72;
       vizData = new Uint8Array(vizAnalyser.frequencyBinCount);
     }
     eqComp.connect(vizAnalyser);
@@ -3887,20 +3958,72 @@ try {
     return eqInput;
   }
   function applyEqGains() {
-    if (!eqBass || !eqMid || !eqTreble) {
+    if (!eqBands.length) {
       if (audioCtx) ensureEqChain();
-      if (!eqBass || !eqMid || !eqTreble) return;
+      if (!eqBands.length) return;
     }
-    const p = state.eqOn ? state.eqPreset : 'flat';
-    // [bass Hz, dB, mid Hz, dB, treble Hz, dB]
-    const map = { flat:[180,0,1000,0,4000,0], pop:[100,6,1000,-3,5000,7], jazz:[250,6,800,3,3500,-7], classic:[150,-4,2500,-2,6000,9], bass:[120,13,600,-3,3000,-4], vocal:[220,-9,2000,9,7000,-2] };
-    const c = map[p] || map.flat, k = (state.eqAmt ?? 100) / 100;
+    const gains = state.eqOn ? getEqGainsArray() : EQ_PRESET_MAP.flat;
+    const k = (state.eqAmt ?? 100) / 100;
     const now = audioCtx ? audioCtx.currentTime : 0;
-    [[eqBass, c[0], c[1]], [eqMid, c[2], c[3]], [eqTreble, c[4], c[5]]].forEach(([node, f, db]) => {
-      node.frequency.setTargetAtTime(f, now, 0.04);
-      node.gain.setTargetAtTime(db * k, now, 0.04);
+    let maxPos = 0;
+    eqBands.forEach((node, i) => {
+      const db = Math.max(-12, Math.min(12, Number(gains[i] || 0))) * k;
+      if (db > maxPos) maxPos = db;
+      node.gain.setTargetAtTime(db, now, 0.035);
     });
-    eqInput.gain.setTargetAtTime(Math.pow(10, -Math.max(0, c[1] * k, c[3] * k, c[5] * k) / 40), now, 0.04);
+    eqInput.gain.setTargetAtTime(Math.pow(10, -maxPos / 42), now, 0.035);
+  }
+  function renderEqBandSliders() {
+    const host = $('eqBandsGrid');
+    if (!host) return;
+    const gains = getEqGainsArray();
+    if (host.children.length !== 9) {
+      host.innerHTML = '';
+      EQ_LABELS.forEach((lbl, idx) => {
+        const col = document.createElement('div');
+        col.className = 'eq-band-col';
+        const valEl = document.createElement('span');
+        valEl.className = 'eq-band-val';
+        valEl.id = 'eqBandVal' + idx;
+        const wrap = document.createElement('div');
+        wrap.className = 'eq-band-slider-wrap';
+        const inp = document.createElement('input');
+        inp.type = 'range';
+        inp.className = 'eq-band-slider';
+        inp.id = 'eqBandInp' + idx;
+        inp.min = '-12'; inp.max = '12'; inp.step = '1';
+        inp.addEventListener('input', e => {
+          const v = Number(e.target.value);
+          const arr = getEqGainsArray().slice();
+          arr[idx] = v;
+          state.eqGains = arr;
+          state.eqPreset = 'custom';
+          state.eqOn = true;
+          valEl.textContent = (v > 0 ? '+' : '') + v;
+          setModUI('chkEq', 'stEq', true);
+          ensureAudioCtx();
+          if (state.mediaType === 'video' && state.vAudioOn) connectMediaElToEq(mediaVid, 'video');
+          if (state.audioMode === 'voice' && state.voiceUrl) connectMediaElToEq(voiceAudioEl, 'voice');
+          applyEqGains();
+          document.querySelectorAll('#eqGrid .chip').forEach(c => c.classList.remove('active'));
+        });
+        const lblEl = document.createElement('span');
+        lblEl.className = 'eq-band-lbl';
+        lblEl.textContent = lbl;
+        wrap.appendChild(inp);
+        col.appendChild(valEl);
+        col.appendChild(wrap);
+        col.appendChild(lblEl);
+        host.appendChild(col);
+      });
+    }
+    gains.forEach((g, idx) => {
+      const v = Math.round(Number(g || 0));
+      const inp = $('eqBandInp' + idx);
+      const valEl = $('eqBandVal' + idx);
+      if (inp) inp.value = String(v);
+      if (valEl) valEl.textContent = (v > 0 ? '+' : '') + v;
+    });
   }
   const isSafariIOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && 'ontouchend' in document) || /^((?!chrome|android).)*safari/i.test(navigator.userAgent);
   function connectMediaElToEq(el, kind) {
@@ -3908,7 +4031,7 @@ try {
       if (!el) return;
       // On iOS/Safari, attaching createMediaElementSource can mute or distort playback (especially with playbackRate).
       // Bypass Web Audio routing unless EQ is actively enabled with a non-flat preset.
-      const eqNeeded = !!(state.eqOn && state.eqPreset && state.eqPreset !== 'flat');
+      const eqNeeded = !!(state.eqOn && getEqGainsArray().some(g => Number(g) !== 0));
       const vizNeeded = !!state.vizOn;
       if ((isSafariIOS || document.body.classList.contains('receiver-mode')) && !eqNeeded && !vizNeeded) return;
       if (document.body.classList.contains('receiver-mode') && kind === 'video') return;
@@ -4314,7 +4437,7 @@ try {
     vizBox.style.left = (state.vizX ?? 50) + '%';
     vizBox.style.top = (state.vizY ?? 88) + '%';
     vizBox.style.width = (state.vizW ?? 68) + '%';
-    vizBox.style.height = (state.vizH ?? 28) + 'px';
+    vizBox.style.height = (state.vizH ?? 76) + 'px';
 
     // Logo Bounding Box
     logoBox.className = `drag-box ${state.logoAnim}` + (state.logoOn && state.logoUrl ? ' visible' : '') + (state.unlocked ? ' locked' : (state.selectedObj === 'logo' ? ' selected' : ''));
@@ -4418,7 +4541,7 @@ try {
     setModUI('chkStickers','stStickers',state.stickersOn); setModUI('chkAudio','stAudio',state.audioOn);
     setModUI('chkTunes','stTunes',state.tunesOn); setModUI('chkEq','stEq',state.eqOn); setModUI('chkViz','stViz',state.vizOn);
     $('rngVizW').value = state.vizW || 68; $('valVizW').textContent = (state.vizW || 68) + '%';
-    $('rngVizH').value = state.vizH || 28; $('valVizH').textContent = (state.vizH || 28) + 'px';
+    $('rngVizH').value = state.vizH || 76; $('valVizH').textContent = (state.vizH || 76) + 'px';
     setModUI('chkReveal','stReveal',state.revealOn);
     setModUI('chkAdjust','stAdjust',state.adjOn);
     buildChips('adjFilterGrid', ADJ_FILTERS_10.map(f=>f.id), ADJ_FILTERS_10.map(f=>f.label), state.adjFilterId, id => {
@@ -4572,11 +4695,13 @@ try {
     $('rngEqAmt').value = state.eqAmt ?? 100; $('valEqAmt').textContent = (state.eqAmt ?? 100) + '%';
     buildChips('eqGrid', EQ_IDS, d.eqList, state.eqPreset, id => {
       state.eqPreset = id; state.eqOn = true;
+      state.eqGains = (EQ_PRESET_MAP[id] || EQ_PRESET_MAP.flat).slice();
       ensureAudioCtx();
       if (state.mediaType === 'video' && state.vAudioOn) connectMediaElToEq(mediaVid, 'video');
       if (state.audioMode === 'voice' && state.voiceUrl) connectMediaElToEq(voiceAudioEl, 'voice');
       applyEqGains(); renderControls();
     });
+    renderEqBandSliders();
     buildChips('vizGrid', VIZ_IDS, d.vizList, state.vizStyle, id => { state.vizStyle = id; state.vizOn = true; renderCard(); renderControls(); });
 
     buildChips('revealDesignGrid', RV_DESIGN_IDS, d.rvDesigns || ['Palace','Sunburst','Film','Aurora','Jewel','Scroll','Cyber','Petal','Magazine','Badge'], state.revealDesign, id => { state.revealDesign = id; state.revealOn = true; state.revealVisible = true; renderCard(false); renderControls(); });
@@ -4700,17 +4825,18 @@ try {
     });
     ['pointerup','pointercancel','lostpointercapture'].forEach(ev => vizBox.addEventListener(ev, () => { if (dragging) { dragging = false; commitHistory(false); } }));
     vRes.addEventListener('pointerdown', e => {
-      e.stopPropagation(); resizing = true; sx = e.clientX; sy = e.clientY; sw = state.vizW || 68; sh = state.vizH || 28;
+      e.stopPropagation(); resizing = true; sx = e.clientX; sy = e.clientY; sw = state.vizW || 68; sh = state.vizH || 76;
       try { vRes.setPointerCapture(e.pointerId); } catch (_) {}
     });
     vRes.addEventListener('pointermove', e => {
       if (!resizing) return;
       const nw = Math.max(25, Math.min(96, Math.round(sw + (e.clientX - sx) * 0.45)));
-      const nh = Math.max(16, Math.min(70, Math.round(sh + (e.clientY - sy) * 0.4)));
+      const nh = Math.max(24, Math.min(200, Math.round(sh + (e.clientY - sy) * 0.55)));
       state.vizW = nw; state.vizH = nh;
       $('rngVizW').value = nw; $('valVizW').textContent = nw + '%';
       $('rngVizH').value = nh; $('valVizH').textContent = nh + 'px';
       vizBox.style.width = nw + '%'; vizBox.style.height = nh + 'px';
+      if (typeof resizeFxCanvas === 'function') resizeFxCanvas();
     });
     ['pointerup','pointercancel','lostpointercapture'].forEach(ev => vRes.addEventListener(ev, () => { if (resizing) { resizing = false; commitHistory(false); } }));
     vDel.addEventListener('click', e => {
@@ -4766,7 +4892,8 @@ try {
     for (let i = 0; i < n; i++) {
       const idx = Math.min(usable - 1, Math.floor((i / n) * usable));
       const v = vizData[idx] / 255;
-      out[i] = v < 0.03 ? 0 : v;
+      const boosted = v < 0.025 ? 0 : Math.pow(Math.min(1, v * 1.65), 0.72);
+      out[i] = boosted;
       sum += out[i];
     }
     const level = sum / n;
@@ -4790,8 +4917,8 @@ try {
     if (state.vizStyle === 'bars') {
       vizCtx.fillStyle = grad;
       for (let i = 0; i < n; i++) {
-        const amp = Math.max(1.2, bands[i] * (h * 0.46));
-        const x = i * barW + barW * 0.24, bw = Math.max(2, barW * 0.52);
+        const amp = Math.max(2, bands[i] * (h * 0.48));
+        const x = i * barW + barW * 0.2, bw = Math.max(3, barW * 0.6);
         vizCtx.fillRect(x, h / 2 - amp, bw, amp * 2);
         if (bands[i] > 0.04) {
           vizCtx.fillStyle = '#ffffff';
@@ -4809,13 +4936,13 @@ try {
           const bi = Math.min(n - 1, Math.floor((x / w) * n));
           const env = Math.sin((x / w) * Math.PI);
           const dir = ((bi + li) % 2 === 0 ? 1 : -1);
-          const y = h / 2 + dir * bands[bi] * env * (h * 0.42);
+          const y = h / 2 + dir * bands[bi] * env * (h * 0.48);
           if (x === 0) vizCtx.moveTo(x, y); else vizCtx.lineTo(x, y);
         }
         vizCtx.stroke();
       });
     } else if (state.vizStyle === 'ring') {
-      const cx = w / 2, cy = h / 2, baseR = Math.min(h * 0.34, 20);
+      const cx = w / 2, cy = h / 2, baseR = Math.min(h * 0.36, 54);
       const pulse = level * (baseR * 0.85);
       vizCtx.strokeStyle = grad; vizCtx.lineWidth = 2.6;
       vizCtx.beginPath(); vizCtx.arc(cx, cy, baseR * 0.72 + pulse * 0.45, 0, Math.PI * 2); vizCtx.stroke();
@@ -4823,12 +4950,12 @@ try {
       vizCtx.beginPath(); vizCtx.arc(cx, cy, baseR + pulse, 0, Math.PI * 1.65); vizCtx.stroke();
       vizCtx.setLineDash([]);
       for (let i = 1; i <= 10; i++) {
-        const dx = cx + i * (w * 0.044), lh = Math.max(2, bands[Math.min(n - 1, i * 2)] * (h * 0.42));
+        const dx = cx + i * (w * 0.044), lh = Math.max(3, bands[Math.min(n - 1, i * 2)] * (h * 0.48));
         vizCtx.fillStyle = '#22d3ee'; vizCtx.fillRect(dx, cy - lh / 2, 2.5, lh);
         vizCtx.fillRect(cx - i * (w * 0.044), cy - lh / 2, 2.5, lh);
       }
     } else if (state.vizStyle === 'dots') {
-      const rows = 5;
+      const rows = Math.max(5, Math.min(8, Math.round(h / 18)));
       for (let i = 0; i < n; i++) {
         const lit = level === 0 ? 0 : Math.min(rows, Math.round(bands[i] * rows));
         const x = i * barW + barW / 2;
@@ -4843,10 +4970,10 @@ try {
       vizCtx.strokeStyle = grad; vizCtx.lineWidth = 2.4;
       vizCtx.beginPath(); vizCtx.moveTo(0, h / 2); vizCtx.lineTo(w, h / 2); vizCtx.stroke();
       for (let i = 0; i < n; i++) {
-        const amp = Math.max(0, bands[i] * (h * 0.44));
+        const amp = Math.max(0, bands[i] * (h * 0.48));
         const x = i * barW + barW / 2;
         vizCtx.fillStyle = i % 2 === 0 ? '#22d3ee' : '#ff4d94';
-        vizCtx.fillRect(x - 1, h / 2 - amp, 2, amp * 2);
+        vizCtx.fillRect(x - 1.5, h / 2 - amp, 3, amp * 2);
       }
     }
     vizCtx.restore();
@@ -5243,8 +5370,8 @@ try {
   $('rngVidVol').addEventListener('input', e => { state.videoVol = Number(e.target.value); $('valVidVol').textContent = state.videoVol + '%'; renderCard(); });
   $('rngFxDensity').addEventListener('input', e => { state.fxDensity = Number(e.target.value); $('valFxDensity').textContent = state.fxDensity + '%'; initParticles(); });
   $('rngFxSpeed').addEventListener('input', e => { state.fxSpeed = Number(e.target.value); $('valFxSpeed').textContent = state.fxSpeed + '%'; });
-  $('rngVizW').addEventListener('input', e => { state.vizW = Number(e.target.value); state.vizOn = true; $('valVizW').textContent = state.vizW + '%'; renderCard(false); setModUI('chkViz','stViz',true); });
-  $('rngVizH').addEventListener('input', e => { state.vizH = Number(e.target.value); state.vizOn = true; $('valVizH').textContent = state.vizH + 'px'; renderCard(false); setModUI('chkViz','stViz',true); });
+  $('rngVizW').addEventListener('input', e => { state.vizW = Number(e.target.value); state.vizOn = true; $('valVizW').textContent = state.vizW + '%'; renderCard(false); if (typeof resizeFxCanvas === 'function') resizeFxCanvas(); setModUI('chkViz','stViz',true); });
+  $('rngVizH').addEventListener('input', e => { state.vizH = Number(e.target.value); state.vizOn = true; $('valVizH').textContent = state.vizH + 'px'; renderCard(false); if (typeof resizeFxCanvas === 'function') resizeFxCanvas(); setModUI('chkViz','stViz',true); });
   $('rngAdjFiltInt').addEventListener('input', e => {
     const v = Number(e.target.value);
     state.adjFilterInt = v;
@@ -5446,9 +5573,9 @@ try {
         case 'audio':
           state.audioOn = false; state.audioMode = 'default'; state.tuneId = 'festive_bell'; state.audioVol = 75; syncAudio();
           break;
-        case 'audioEq': state.eqOn = false; state.eqPreset = 'pop'; applyEqGains(); break;
+        case 'audioEq': state.eqOn = false; state.eqPreset = 'pop'; state.eqGains = EQ_PRESET_MAP.pop.slice(); applyEqGains(); break;
         case 'tunes10': state.tunesOn = false; state.tuneId = 'festive_bell'; state.tuneVol = 75; stopTunes(); break;
-        case 'audioViz': Object.assign(state, { vizOn:false, vizStyle:'bars', vizX:50, vizY:88, vizW:68, vizH:28 }); break;
+        case 'audioViz': Object.assign(state, { vizOn:false, vizStyle:'bars', vizX:50, vizY:88, vizW:68, vizH:76 }); break;
         case 'adjust': Object.assign(state, { adjOn:true, adjFilterId:'none', adjFilterInt:100, adjBright:100, adjContrast:100, adjSat:100, adjWarm:0, adjHigh:0, adjShad:0, adjSharp:0, adjHue:0, adjBlur:0, adjFade:0, adjVig:0, adjGrain:0 }); break;
         case 'revealCard':
           Object.assign(state, { revealOn:true, revealDesign:d.revealDesign, revealStyle:d.revealStyle, revealAnim:d.revealAnim, revealSpeed:d.revealSpeed, revealWidth:88, revealHeight:100, revealElem:d.revealElem });
@@ -5735,8 +5862,40 @@ try {
     unlockChoiceModal.classList.remove('visible');
   });
 
+
+  function stopAllCardPlayback() {
+    state.isPlaying = false;
+    try { if (mediaVid && !mediaVid.paused) mediaVid.pause(); } catch (_) {}
+    try { stopAllAudio(); } catch (_) {}
+    try { stopTunes(); } catch (_) {}
+    const lbl = tr().play;
+    if ($('btnTopPlayPause')) $('btnTopPlayPause').textContent = lbl;
+    if ($('btnFinalPlayPause')) $('btnFinalPlayPause').textContent = lbl;
+    renderCard(false);
+  }
+  async function pickPhoneFromContacts(inputId) {
+    const inp = $(inputId);
+    if (!inp) return;
+    if (navigator.contacts && typeof navigator.contacts.select === 'function') {
+      try {
+        const res = await navigator.contacts.select(['tel', 'name'], { multiple: false });
+        if (res && res.length && res[0].tel && res[0].tel.length) {
+          const digits = String(res[0].tel[0]).replace(/[^\d+]/g, '').slice(0, 16);
+          if (digits) { inp.value = digits; inp.dispatchEvent(new Event('input', { bubbles: true })); }
+        }
+        return;
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
+      }
+    }
+    inp.focus();
+    showToast(state.lang === 'bn' ? 'iPhone-এ টাইপ বা কপি-পেস্ট করুন।' : (state.lang === 'hi' ? 'iPhone पर टाइप या कॉपी-पेस्ट करें।' : 'On iPhone, type or copy-paste.'));
+  }
+  if ($('btnPickToPhone')) $('btnPickToPhone').addEventListener('click', () => pickPhoneFromContacts('inpToPhone'));
+  if ($('btnPickFromPhone')) $('btnPickFromPhone').addEventListener('click', () => pickPhoneFromContacts('inpFromPhone'));
   $('btnSubmit').addEventListener('click', () => {
     if (!validateMandatoryFields()) return;
+    stopAllCardPlayback();
     savePrivateDashboardRecord();
     unlockChoiceModal.classList.add('visible');
   });
@@ -5895,7 +6054,7 @@ try {
     const wr = $('shareWaitRow');
     if (wr) wr.classList.toggle('visible', !!busy);
     const wt = $('shareWaitText');
-    if (wt) wt.textContent = waitLabel || (state.lang === 'bn' ? 'অপেক্ষা করুন...' : (state.lang === 'hi' ? 'कृपया प्रतीक्षा करें...' : 'Please wait...'));
+    if (wt) wt.textContent = waitLabel || (state.lang === 'bn' ? 'দয়া করে অপেক্ষা করুন...' : (state.lang === 'hi' ? 'कृपया प्रतीक्षा करें...' : 'Please wait...'));
   }
 
   function buildCardSharePayload() {
@@ -6025,11 +6184,12 @@ try {
   const saveFailed = () => showToast('Link not created: ' + (window._lastSaveError || 'try again'));
   const shareHead = () => `${state.from.trim() ? `From ${state.from.trim()} → ` : ''}To ${state.to.trim() || tr().defaultTo}`;
   async function prepareShareModalAndSave() {
+    stopAllCardPlayback();
     setShareTab('now');
     $('shareModal').classList.add('visible');
     const input = $('shareLinkInput');
-    setShareBtnsBusy(true, state.lang === 'bn' ? 'লিঙ্ক ও থাম্বনেইল তৈরি হচ্ছে, অপেক্ষা করুন...' : (state.lang === 'hi' ? 'लिंक और थंबनेल तैयार हो रहा है, रुकें...' : 'Preparing link & thumbnail, please wait...'));
-    input.value = state.lang === 'bn' ? 'আপলোড হচ্ছে...' : (state.lang === 'hi' ? 'अपलोड हो रहा है...' : 'Uploading...');
+    setShareBtnsBusy(true);
+    input.value = state.lang === 'bn' ? 'লোড হচ্ছে...' : (state.lang === 'hi' ? 'लोड हो रहा है...' : 'Loading...');
     const savedUrl = await saveCardToD1();
     if (!savedUrl) {
       input.value = '';
