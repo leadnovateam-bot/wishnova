@@ -1515,7 +1515,7 @@ try {
   <div class="curtain-from" id="curtainFrom"></div>
   <button type="button" class="curtain-play-btn" id="btnCurtainPlay"><span class="pi"></span><span id="curtainBtnText">Tap to Open</span></button>
   <div class="curtain-sub" id="curtainSub"></div>
-  <div style="position:absolute;right:10px;bottom:6px;font-size:11px;opacity:.5">v5</div>
+  <div style="position:absolute;right:10px;bottom:6px;font-size:11px;opacity:.5">v7</div>
 </div>
 <script>
 (function () {
@@ -5835,7 +5835,7 @@ try {
     } catch (_) { return 'https://leadnova.app/?view=1'; }
   }
   const shareCaption = () => (state.captionOn && (state.caption || '').trim()) ? state.caption.trim() : '';
-  const buildThreeLine = (urlOverride) => [shareCaption(), shareHead(), urlOverride || getShareUrl()].filter(Boolean).join('\n');
+  const buildThreeLine = (urlOverride) => (urlOverride || getShareUrl()).trim();
 
   function loadSchedules() {
     try { return JSON.parse(localStorage.getItem(SCHED_KEY) || '[]'); } catch (_) { return []; }
@@ -5971,7 +5971,7 @@ try {
   $('btnShareNative').addEventListener('click', async () => {
     const url = await saveCardToD1(); if (!url) return saveFailed(); $('shareLinkInput').value = url;
     if (navigator.share) {
-      navigator.share({ title: 'LeadNova Studio', text: [shareCaption(), shareHead()].filter(Boolean).join('\n'), url }).catch(() => {});
+      navigator.share({ url }).catch(() => {});
     } else {
       const ok = await copyTextSafe(buildThreeLine(url));
       showToast(ok ? 'Copied link for sharing ✓' : 'Select link & copy manually');

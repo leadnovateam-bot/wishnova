@@ -134,27 +134,15 @@ export default {
         try { card = JSON.parse(row.card_json); } catch (_) {}
         const toName = (card.to || "").trim();
         const fromName = (card.from || "").trim();
-        const msg = (card.msg || "A special greeting card is waiting for you!").trim();
-        const ogTitle = toName ? `For ${toName}${fromName ? " — From " + fromName : ""}` : "Special Greeting Card — LeadNova";
+        const ogTitle = toName ? `For ${toName}${fromName ? " — From " + fromName : ""}` : "Special Greeting Card";
         const ogImage = makePosterUrl(row.media_url, card.mediaType);
 
-        let metaHtml = `
-<meta property="og:type" content="website">
-` +
-          `<meta property="og:site_name" content="LeadNova Studio">
-` +
-          `<meta property="og:url" content="${escAttr(url.href)}">
-` +
-          `<meta property="og:title" content="${escAttr(ogTitle)}">
-` +
-          `<meta property="og:description" content="${escAttr(msg.slice(0, 160))}">
-` +
-          `<meta name="twitter:card" content="${ogImage ? "summary_large_image" : "summary"}">
-` +
-          `<meta name="twitter:title" content="${escAttr(ogTitle)}">
-` +
-          `<meta name="twitter:description" content="${escAttr(msg.slice(0, 160))}">
-`;
+        let metaHtml = `<meta property="og:type" content="website">\n` +
+          `<meta property="og:site_name" content="LeadNova Studio">\n` +
+          `<meta property="og:url" content="${escAttr(url.href)}">\n` +
+          `<meta property="og:title" content="${escAttr(ogTitle)}">\n` +
+          `<meta name="twitter:card" content="${ogImage ? "summary_large_image" : "summary"}">\n` +
+          `<meta name="twitter:title" content="${escAttr(ogTitle)}">\n`;
         if (ogImage) {
           metaHtml += `<meta property="og:image" content="${escAttr(ogImage)}">
 ` +
