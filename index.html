@@ -965,19 +965,37 @@
     border-color: rgba(34,197,94,0.75); color: #bbf7d0;
     background: rgba(10,40,22,0.78);
   }
+  .modal-screen.is-final .modal-header-outside #btnTopPlayPause {
+    border-color: rgba(56,189,248,0.72); color: #bae6fd;
+    background: rgba(8,28,48,0.78);
+  }
   .modal-screen.is-final .modal-header-outside #btnTopReplay {
     border-color: rgba(56,189,248,0.72); color: #bae6fd;
     background: rgba(8,28,48,0.78);
   }
+  /* Promo-style timeline bar strictly below the video for Preview & Unlocked modes */
+  .editor-final-timeline {
+    display: none; width: 100%; padding: 8px 14px 12px;
+    background: rgba(0,0,0,0.92); flex-shrink: 0; z-index: 80;
+  }
+  body:not(.receiver-mode) .modal-screen.is-final .editor-final-timeline {
+    display: block;
+  }
+  body:not(.receiver-mode) .modal-screen.is-final {
+    padding-top: 46px;
+  }
+  body:not(.receiver-mode) .modal-screen.is-final .modal-stage-mid {
+    padding-bottom: 2px;
+  }
   /* Receiver mode: NO top header; bottom bar shows Replay + Make Your Own + Credit */
   body.receiver-mode .modal-screen.is-final .modal-header-outside { display: none !important; }
-  /* Preview mode: NO bottom bar, NO top Share button — only top Replay + Back! */
+  /* Preview mode: NO bottom bar, NO top Share button — only top Play/Pause + Finish! */
   body.preview-mode .modal-screen.is-final .final-bottom-outside { display: none !important; }
   body.preview-mode .modal-screen.is-final #btnTopShare { display: none !important; }
-  /* Submit mode (not preview, not receiver): NO bottom bar — only top Replay + Share + Finish! */
+  /* Submit mode (not preview, not receiver): NO bottom bar — only top Play/Pause + Share + Finish! */
   body:not(.receiver-mode):not(.preview-mode) .modal-screen.is-final .final-bottom-outside { display: none !important; }
-  /* Hide top header during clean playback, except in preview mode keep it tucked or shown on end */
-  .modal-screen.is-final.playing-clean .modal-header-outside { display: none !important; }
+  /* Keep top header visible from start in Preview & Unlocked/Submit; hide only in receiver clean playback */
+  body.receiver-mode .modal-screen.is-final.playing-clean .modal-header-outside { display: none !important; }
   .modal-screen.is-final.playing-clean .final-bottom-outside { display: none !important; }
   .modal-screen.is-final.ended .prog-track { display: none !important; }
   /* Receiver mode ended: poster stops right above the bottom bar */
@@ -1530,7 +1548,7 @@ try {
   <div class="curtain-from" id="curtainFrom"></div>
   <button type="button" class="curtain-play-btn" id="btnCurtainPlay"><span class="pi"></span><span id="curtainBtnText">Tap to Open</span></button>
   <div class="curtain-sub" id="curtainSub"></div>
-  <div style="position:absolute;right:10px;bottom:6px;font-size:11px;opacity:.5">v12</div>
+  <div style="position:absolute;right:10px;bottom:6px;font-size:11px;opacity:.5">v14</div>
 </div>
 <script>
 (function () {
@@ -2591,13 +2609,16 @@ try {
     <div class="modal-header-outside notranslate" translate="no">
       <div class="brand-row"><span class="brand-logo-wrap"><img class="brand-logo-img" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'/%3E" data-ln-logo="1" alt="LeadNova"><svg class="brand-logo-star" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 0 C13.2 8.2 15.8 10.8 24 12 C15.8 13.2 13.2 15.8 12 24 C10.8 15.8 8.2 13.2 0 12 C8.2 10.8 10.8 8.2 12 0 Z" fill="#e0ffff"/><circle cx="12" cy="12" r="3.4" fill="#ffffff"/></svg></span><span id="fullModalTitle">Final Card</span></div>
       <div class="top-final-actions">
-        <button type="button" class="icon-btn" id="btnTopReplay" data-i18n="replayBtn">↻ Replay</button>
+        <button type="button" class="icon-btn" id="btnTopPlayPause">⏸ Pause</button>
         <button type="button" class="icon-btn" id="btnTopShare" data-i18n="shareBtn">📤 Share</button>
         <button type="button" class="icon-btn active" id="btnCloseFull">✓ Finish</button>
       </div>
     </div>
     <div class="modal-stage-mid">
       <div class="full-preview-holder" id="fullPreviewHolder"></div>
+    </div>
+    <div class="editor-final-timeline" id="editorFinalTimeline">
+      <div class="unlock-prog-track"><div class="unlock-prog-fill" id="editorFinalProgFill"></div></div>
     </div>
     <div class="final-bottom-outside" id="finalBottomBar">
       <div class="prog-track" id="finalProgTrack"><div class="prog-fill" id="finalProgressFill"></div></div>
@@ -3807,7 +3828,7 @@ try {
 
   /* ===== WEB AUDIO + 5 REAL EQ PRESETS + SILENCE TRIM + FADE IN/OUT + LOOP ===== */
   let audioCtx = null, melodyInterval = null, tuneInterval = null, tuneGain = null, activeSource = null, activeGain = null;
-  let eqInput = null, eqBass = null, eqMid = null, eqTreble = null, eqComp = null;
+  let eqInput = null, eqBass = null, eqMid = null, eqTreble = null, eqComp = null, vizAnalyser = null, vizData = null;
   let voiceSourceNode = null, vidSourceNode = null, vidGainNode = null;
   const voiceAudioEl = new Audio(); voiceAudioEl.loop = true;
   let noteIdx = 0;
@@ -3854,7 +3875,14 @@ try {
     eqBass.connect(eqMid);
     eqMid.connect(eqTreble);
     eqTreble.connect(eqComp);
-    eqComp.connect(ctx.destination);
+    if (!vizAnalyser) {
+      vizAnalyser = ctx.createAnalyser();
+      vizAnalyser.fftSize = 128;
+      vizAnalyser.smoothingTimeConstant = 0.78;
+      vizData = new Uint8Array(vizAnalyser.frequencyBinCount);
+    }
+    eqComp.connect(vizAnalyser);
+    vizAnalyser.connect(ctx.destination);
     applyEqGains();
     return eqInput;
   }
@@ -3881,10 +3909,13 @@ try {
       // On iOS/Safari, attaching createMediaElementSource can mute or distort playback (especially with playbackRate).
       // Bypass Web Audio routing unless EQ is actively enabled with a non-flat preset.
       const eqNeeded = !!(state.eqOn && state.eqPreset && state.eqPreset !== 'flat');
-      if ((isSafariIOS || document.body.classList.contains('receiver-mode')) && !eqNeeded) return;
+      const vizNeeded = !!state.vizOn;
+      if ((isSafariIOS || document.body.classList.contains('receiver-mode')) && !eqNeeded && !vizNeeded) return;
       if (document.body.classList.contains('receiver-mode') && kind === 'video') return;
       const link = el.currentSrc || el.src || '';
-      if (/^https?:/i.test(link) && new URL(link, location.href).origin !== location.origin) return;
+      const isCross = /^https?:/i.test(link) && new URL(link, location.href).origin !== location.origin;
+      const hasCors = !!(el.crossOrigin || (typeof el.getAttribute === 'function' && el.getAttribute('crossorigin')));
+      if (isCross && !hasCors) return;
       const ctx = ensureAudioCtx();
       const eq = ensureEqChain();
       if (!ctx || !eq) return;
@@ -4721,6 +4752,30 @@ try {
       });
     }
   }
+  function getRealVizBands(n) {
+    const out = new Float32Array(n);
+    const activeAudio = !!(state.isPlaying && (
+      (state.mediaType === 'video' && state.vAudioOn !== false && !mediaVid.paused && !mediaVid.muted && mediaVid.volume > 0) ||
+      (state.audioOn && state.audioMode !== 'none' && ((state.audioMode === 'voice' || state.audioMode === 'custom') && typeof voiceAudioEl !== 'undefined' && voiceAudioEl && !voiceAudioEl.paused && !voiceAudioEl.muted)) ||
+      (state.tunesOn && state.audioMode === 'default')
+    ));
+    if (!vizAnalyser || !vizData || !activeAudio) return { bands: out, level: 0 };
+    try { vizAnalyser.getByteFrequencyData(vizData); } catch (_) { return { bands: out, level: 0 }; }
+    const usable = Math.max(8, Math.floor(vizData.length * 0.72));
+    let sum = 0;
+    for (let i = 0; i < n; i++) {
+      const idx = Math.min(usable - 1, Math.floor((i / n) * usable));
+      const v = vizData[idx] / 255;
+      out[i] = v < 0.03 ? 0 : v;
+      sum += out[i];
+    }
+    const level = sum / n;
+    if (level < 0.015) {
+      out.fill(0);
+      return { bands: out, level: 0 };
+    }
+    return { bands: out, level };
+  }
   function drawViz(t) {
     if (!state.vizOn) return;
     const w = vizCanvas.width, h = vizCanvas.height;
@@ -4731,51 +4786,51 @@ try {
     grad.addColorStop(1, '#ff4d94');
     vizCtx.save();
     const n = 28, barW = w / n;
+    const { bands, level } = getRealVizBands(n);
     if (state.vizStyle === 'bars') {
-      // PLASMA: sleek mirrored neon bars with floating peak caps
       vizCtx.fillStyle = grad;
       for (let i = 0; i < n; i++) {
-        const env = Math.sin((i / (n - 1)) * Math.PI);
-        const amp = (0.12 + 0.76 * env * Math.abs(Math.sin(t * 0.006 + i * 0.52) * 0.65 + 0.35 * Math.cos(t * 0.009 - i * 0.3))) * (h * 0.46);
+        const amp = Math.max(1.2, bands[i] * (h * 0.46));
         const x = i * barW + barW * 0.24, bw = Math.max(2, barW * 0.52);
         vizCtx.fillRect(x, h / 2 - amp, bw, amp * 2);
-        vizCtx.fillStyle = '#ffffff';
-        vizCtx.fillRect(x, h / 2 - amp - 3, bw, 1.8);
-        vizCtx.fillRect(x, h / 2 + amp + 1.2, bw, 1.8);
-        vizCtx.fillStyle = grad;
+        if (bands[i] > 0.04) {
+          vizCtx.fillStyle = '#ffffff';
+          vizCtx.fillRect(x, h / 2 - amp - 3, bw, 1.8);
+          vizCtx.fillRect(x, h / 2 + amp + 1.2, bw, 1.8);
+          vizCtx.fillStyle = grad;
+        }
       }
     } else if (state.vizStyle === 'wave') {
-      // CYBER: triple harmonic glowing ribbon waves
       ['#22d3ee', '#c084fc', '#ff4d94'].forEach((col, li) => {
         vizCtx.strokeStyle = col; vizCtx.lineWidth = li === 1 ? 2.8 : 1.7;
         vizCtx.shadowColor = col; vizCtx.globalAlpha = li === 1 ? 0.95 : 0.65;
         vizCtx.beginPath();
         for (let x = 0; x <= w; x += 5) {
+          const bi = Math.min(n - 1, Math.floor((x / w) * n));
           const env = Math.sin((x / w) * Math.PI);
-          const y = h / 2 + Math.sin(x * 0.032 + t * (0.006 + li * 0.002) + li * 1.4) * (h * 0.38 * env);
+          const dir = ((bi + li) % 2 === 0 ? 1 : -1);
+          const y = h / 2 + dir * bands[bi] * env * (h * 0.42);
           if (x === 0) vizCtx.moveTo(x, y); else vizCtx.lineTo(x, y);
         }
         vizCtx.stroke();
       });
     } else if (state.vizStyle === 'ring') {
-      // ORBITAL: futuristic dual pulsing core + scanning side ticks
-      const cx = w / 2, cy = h / 2, baseR = Math.min(h * 0.36, 22);
-      const pulse = Math.abs(Math.sin(t * 0.007)) * (baseR * 0.45);
+      const cx = w / 2, cy = h / 2, baseR = Math.min(h * 0.34, 20);
+      const pulse = level * (baseR * 0.85);
       vizCtx.strokeStyle = grad; vizCtx.lineWidth = 2.6;
       vizCtx.beginPath(); vizCtx.arc(cx, cy, baseR * 0.72 + pulse * 0.45, 0, Math.PI * 2); vizCtx.stroke();
       vizCtx.setLineDash([6, 5]); vizCtx.lineWidth = 1.6;
-      vizCtx.beginPath(); vizCtx.arc(cx, cy, baseR + pulse, t * 0.003, t * 0.003 + Math.PI * 1.65); vizCtx.stroke();
+      vizCtx.beginPath(); vizCtx.arc(cx, cy, baseR + pulse, 0, Math.PI * 1.65); vizCtx.stroke();
       vizCtx.setLineDash([]);
       for (let i = 1; i <= 10; i++) {
-        const dx = cx + i * (w * 0.044), lh = Math.max(2, Math.abs(Math.sin(t * 0.008 + i * 0.7)) * (h * 0.36));
+        const dx = cx + i * (w * 0.044), lh = Math.max(2, bands[Math.min(n - 1, i * 2)] * (h * 0.42));
         vizCtx.fillStyle = '#22d3ee'; vizCtx.fillRect(dx, cy - lh / 2, 2.5, lh);
         vizCtx.fillRect(cx - i * (w * 0.044), cy - lh / 2, 2.5, lh);
       }
     } else if (state.vizStyle === 'dots') {
-      // MATRIX: sleek LED dot-matrix equalizer columns
       const rows = 5;
       for (let i = 0; i < n; i++) {
-        const lit = Math.max(1, Math.round(Math.abs(Math.sin(t * 0.0065 + i * 0.48)) * rows));
+        const lit = level === 0 ? 0 : Math.min(rows, Math.round(bands[i] * rows));
         const x = i * barW + barW / 2;
         for (let r = 0; r < rows; r++) {
           const y = h - 5 - r * ((h - 10) / rows);
@@ -4785,12 +4840,10 @@ try {
         }
       }
     } else if (state.vizStyle === 'mirror') {
-      // LASER: sleek horizontal horizon beam with starburst energy spikes
       vizCtx.strokeStyle = grad; vizCtx.lineWidth = 2.4;
       vizCtx.beginPath(); vizCtx.moveTo(0, h / 2); vizCtx.lineTo(w, h / 2); vizCtx.stroke();
-      vizCtx.fillStyle = '#fff';
       for (let i = 0; i < n; i++) {
-        const amp = Math.pow(Math.abs(Math.sin(t * 0.008 + i * 0.42)), 2) * (h * 0.42);
+        const amp = Math.max(0, bands[i] * (h * 0.44));
         const x = i * barW + barW / 2;
         vizCtx.fillStyle = i % 2 === 0 ? '#22d3ee' : '#ff4d94';
         vizCtx.fillRect(x - 1, h / 2 - amp, 2, amp * 2);
@@ -4803,7 +4856,7 @@ try {
   function ensureFxLoop() {
     if (document.hidden) return;
     const needFx = !!(state.fxOn && !prefersReducedMotion());
-    const needViz = !!(state.vizOn && (state.isPlaying || state.tunesOn));
+    const needViz = !!state.vizOn;
     if ((needFx || needViz) && _fxRafId === null) {
       _fxRafId = requestAnimationFrame(stepFx);
     }
@@ -5435,10 +5488,13 @@ try {
     playShareRow.style.display = 'none';
     makeOwnWrap.classList.remove('visible');
     $('finalProgressFill').style.width = '0%';
+    if ($('editorFinalProgFill')) $('editorFinalProgFill').style.width = '0%';
     $('btnFinalPlayPause').textContent = tr().pause;
+    if ($('btnTopPlayPause')) $('btnTopPlayPause').textContent = tr().pause;
     renderCard(true);
     if (state.mediaType === 'video' && (state.videoDuration > 0 || mediaVid.src)) {
       if (state.vAudioOn !== false) { mediaVid.muted = false; mediaVid.volume = Math.max(0, Math.min(1, (state.videoVol ?? 100) / 100)); }
+      if (state.vizOn && state.vAudioOn !== false) { try { connectMediaElToEq(mediaVid, 'video'); } catch (_) {} }
       if (!window._curtainJustStartedVid) {
         try { mediaVid.currentTime = state.vTrimOn ? (Number(state.trimStart) || 0) : 0; } catch (_) {}
       }
@@ -5448,7 +5504,9 @@ try {
     finalTimer = setInterval(() => {
       if (!fullModal.classList.contains('is-final') || !state.isPlaying) return;
       finalElapsedMs += 100;
-      $('finalProgressFill').style.width = Math.min(100, (finalElapsedMs / totalMs) * 100).toFixed(1) + '%';
+      const _pctStr = Math.min(100, (finalElapsedMs / totalMs) * 100).toFixed(1) + '%';
+      $('finalProgressFill').style.width = _pctStr;
+      if ($('editorFinalProgFill')) $('editorFinalProgFill').style.width = _pctStr;
       // Play Caption Outro 1.2s BEFORE the end poster arrives so it is clearly visible!
       if (!state._capExiting && state.captionOn && (state.caption || '').trim() && finalElapsedMs >= totalMs - leadMs - 1100 && finalElapsedMs < totalMs - leadMs) {
         state._capExiting = true; renderCard(true);
@@ -5461,6 +5519,7 @@ try {
         state.isPlaying = false; if (state.revealOn) state.revealVisible = true;
         fullModal.classList.remove('playing-clean');
         fullModal.classList.add('ended');
+        if ($('btnTopPlayPause')) $('btnTopPlayPause').textContent = tr().play;
         playShareRow.style.display = 'none';
         makeOwnWrap.classList.add('visible');
         renderCard(true);
@@ -5683,7 +5742,26 @@ try {
   });
   $('btnFinalPlayPause').addEventListener('click', () => { state.isPlaying = !state.isPlaying; $('btnFinalPlayPause').textContent = state.isPlaying ? tr().pause : tr().play; renderCard(); syncAudio(); });
   $('btnFinalReplay').addEventListener('click', () => { startFinalPlayback(); });
-  $('btnTopReplay').addEventListener('click', () => { startFinalPlayback(); });
+  if ($('btnTopPlayPause')) $('btnTopPlayPause').addEventListener('click', () => {
+    if (fullModal.classList.contains('ended')) {
+      startFinalPlayback();
+      return;
+    }
+    state.isPlaying = !state.isPlaying;
+    const lbl = state.isPlaying ? tr().pause : tr().play;
+    $('btnTopPlayPause').textContent = lbl;
+    $('btnFinalPlayPause').textContent = lbl;
+    if (state.mediaType === 'video') {
+      if (state.isPlaying) {
+        if (state.vizOn && state.vAudioOn !== false) { try { connectMediaElToEq(mediaVid, 'video'); } catch (_) {} }
+        mediaVid.play().catch(() => {});
+      } else {
+        try { mediaVid.pause(); } catch (_) {}
+      }
+    }
+    renderCard(true);
+    syncAudio();
+  });
   $('btnTopShare').addEventListener('click', () => { prepareShareModalAndSave(); });
   $('btnFinalMakeOwn').addEventListener('click', () => {
     document.body.classList.remove('receiver-mode', 'preview-mode');
