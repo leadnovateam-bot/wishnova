@@ -1217,6 +1217,16 @@
   .promo-desc { font-size: 11px; color: #cbd5e1; line-height: 1.4; }
   .confirm-actions, .share-grid { width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .share-opt-btn { padding: 8px; border-radius: 999px; font-size: 11px; font-weight: 700; border: 1px solid rgba(255,255,255,0.2); background: var(--chip-bg); color: #fff; cursor: pointer; }
+  .share-wait-row {
+    display: none; align-items: center; justify-content: center; gap: 8px;
+    font-size: 12.5px; font-weight: 700; color: #f5c542; padding: 2px 0;
+  }
+  .share-wait-row.visible { display: flex; }
+  .share-wait-spin {
+    width: 15px; height: 15px; border-radius: 50%; flex-shrink: 0;
+    border: 2.5px solid rgba(245,197,66,0.28); border-top-color: #f5c542;
+    animation: curSpin 0.8s linear infinite;
+  }
   .share-opt-btn:disabled {
     opacity: 0.42 !important; filter: grayscale(0.65) !important;
     cursor: not-allowed !important; pointer-events: none !important;
@@ -1520,7 +1530,7 @@ try {
   <div class="curtain-from" id="curtainFrom"></div>
   <button type="button" class="curtain-play-btn" id="btnCurtainPlay"><span class="pi"></span><span id="curtainBtnText">Tap to Open</span></button>
   <div class="curtain-sub" id="curtainSub"></div>
-  <div style="position:absolute;right:10px;bottom:6px;font-size:11px;opacity:.5">v9</div>
+  <div style="position:absolute;right:10px;bottom:6px;font-size:11px;opacity:.5">v10</div>
 </div>
 <script>
 (function () {
@@ -2669,11 +2679,15 @@ try {
 
       <div class="share-pane active" id="paneShareNow">
         <input class="share-link-box" id="shareLinkInput" type="text" readonly>
+        <div class="share-wait-row" id="shareWaitRow"><span class="share-wait-spin"></span><span id="shareWaitText">Please wait...</span></div>
         <div class="share-grid">
           <button type="button" class="share-opt-btn wa" id="btnShareWA">💬 WhatsApp</button>
           <button type="button" class="share-opt-btn" id="btnShareNative" style="display:inline-flex;align-items:center;justify-content:center;gap:6px;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg><span>Share</span></button>
         </div>
-        <button type="button" class="share-opt-btn" id="tabShareSched" style="width:100%;" data-i18n="tabShareSched">⏰ Reminder</button>
+        <div class="share-grid">
+          <button type="button" class="share-opt-btn" id="tabShareSched" data-i18n="tabShareSched">⏰ Reminder</button>
+          <button type="button" class="share-opt-btn" id="btnShareCopy" data-i18n="copyLink">📋 Copy</button>
+        </div>
       </div>
 
       <div class="share-pane" id="paneShareSched">
@@ -5718,11 +5732,66 @@ try {
   window._mediaUploadPromise = null;
   window._coverUploadPromise = null;
 
+  function compressPhotoForUpload(file) {
+    return new Promise(resolve => {
+      if (!file || !file.type || !file.type.startsWith('image/') || file.size <= 250 * 1024) { resolve(file); return; }
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        try {
+          const maxDim = 1280;
+          let w = img.naturalWidth, h = img.naturalHeight;
+          if (w > maxDim || h > maxDim) {
+            const s = maxDim / Math.max(w, h);
+            w = Math.max(1, Math.round(w * s)); h = Math.max(1, Math.round(h * s));
+          }
+          const c = document.createElement('canvas'); c.width = w; c.height = h;
+          c.getContext('2d').drawImage(img, 0, 0, w, h);
+          c.toBlob(blob => { URL.revokeObjectURL(url); resolve(blob && blob.size < file.size ? blob : file); }, 'image/jpeg', 0.82);
+        } catch (_) { URL.revokeObjectURL(url); resolve(file); }
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); resolve(file); };
+      img.src = url;
+    });
+  }
+
+  function buildExpectedPosterUrl(mediaUrl, mediaType, coverUrl) {
+    if (coverUrl && coverUrl.startsWith('https://')) return coverUrl;
+    if (!mediaUrl || !mediaUrl.startsWith('https://')) return '';
+    if (mediaUrl.includes('res.cloudinary.com/') && (mediaType === 'video' || mediaUrl.includes('/video/upload/'))) {
+      return mediaUrl.replace('/video/upload/', '/video/upload/so_0,w_640,q_auto:eco,f_jpg/').replace(/\.(mp4|mov|webm|mkv|avi|m4v)(\?.*)?$/i, '.jpg');
+    }
+    if (mediaUrl.includes('res.cloudinary.com/') && mediaUrl.includes('/image/upload/')) {
+      return mediaUrl.replace('/image/upload/', '/image/upload/w_640,q_auto:eco,f_jpg/');
+    }
+    if (mediaType === 'video' || /\.(mp4|mov|webm|mkv|avi|m4v)(\?.*)?$/i.test(mediaUrl)) return '';
+    return mediaUrl;
+  }
+
+  function prewarmPosterImage(posterUrl, timeoutMs = 4500) {
+    return new Promise(resolve => {
+      if (!posterUrl || !posterUrl.startsWith('https://')) { resolve(false); return; }
+      let done = false;
+      const finish = (ok) => { if (!done) { done = true; clearTimeout(t); resolve(ok); } };
+      const t = setTimeout(() => finish(false), timeoutMs);
+      const im = new Image();
+      im.onload = () => finish(true);
+      im.onerror = () => finish(false);
+      im.src = posterUrl;
+    });
+  }
+
   function startBgMediaUpload(file) {
     if (!file || !window.location.href.startsWith('http')) return;
     window._cldMediaUrl = null;
-    window._mediaUploadPromise = uploadToCloudinary(file).then(u => {
-      if (u && window._rawMediaFile === file) window._cldMediaUrl = u;
+    const isPhoto = file.type && file.type.startsWith('image/');
+    const upPromise = isPhoto ? compressPhotoForUpload(file).then(f2 => uploadToCloudinary(f2, 'photo.jpg')) : uploadToCloudinary(file);
+    window._mediaUploadPromise = upPromise.then(u => {
+      if (u && window._rawMediaFile === file) {
+        window._cldMediaUrl = u;
+        const pUrl = buildExpectedPosterUrl(u, isPhoto ? 'photo' : 'video', window._cldCoverUrl);
+        if (pUrl) prewarmPosterImage(pUrl, 6000);
+      }
       return u;
     }).finally(() => { window._mediaUploadPromise = null; });
   }
@@ -5733,16 +5802,20 @@ try {
     const blob = dataUrlToBlob(dataUrl);
     if (!blob) return;
     window._coverUploadPromise = uploadToCloudinary(blob, 'cover.jpg').then(u => {
-      if (u && state.coverDataUrl === dataUrl) window._cldCoverUrl = u;
+      if (u && state.coverDataUrl === dataUrl) { window._cldCoverUrl = u; prewarmPosterImage(u, 6000); }
       return u;
     }).finally(() => { window._coverUploadPromise = null; });
   }
 
-  function setShareBtnsBusy(busy) {
-    ['btnShareWA', 'btnShareNative', 'tabShareSched', 'btnSaveSchedule'].forEach(id => {
+  function setShareBtnsBusy(busy, waitLabel) {
+    ['btnShareWA', 'btnShareNative', 'tabShareSched', 'btnShareCopy', 'btnSaveSchedule'].forEach(id => {
       const b = $(id);
       if (b) b.disabled = !!busy;
     });
+    const wr = $('shareWaitRow');
+    if (wr) wr.classList.toggle('visible', !!busy);
+    const wt = $('shareWaitText');
+    if (wt) wt.textContent = waitLabel || (state.lang === 'bn' ? 'অপেক্ষা করুন...' : (state.lang === 'hi' ? 'कृपया प्रतीक्षा करें...' : 'Please wait...'));
   }
 
   function buildCardSharePayload() {
@@ -5875,16 +5948,24 @@ try {
     setShareTab('now');
     $('shareModal').classList.add('visible');
     const input = $('shareLinkInput');
-    setShareBtnsBusy(true);
-    input.value = state.lang === 'bn' ? 'আপলোড হচ্ছে ও লিঙ্ক তৈরি হচ্ছে...' : (state.lang === 'hi' ? 'अपलोड हो रहा है...' : 'Uploading & saving link...');
+    setShareBtnsBusy(true, state.lang === 'bn' ? 'লিঙ্ক ও থাম্বনেইল তৈরি হচ্ছে, অপেক্ষা করুন...' : (state.lang === 'hi' ? 'लिंक और थंबनेल तैयार हो रहा है, रुकें...' : 'Preparing link & thumbnail, please wait...'));
+    input.value = state.lang === 'bn' ? 'আপলোড হচ্ছে...' : (state.lang === 'hi' ? 'अपलोड हो रहा है...' : 'Uploading...');
     const savedUrl = await saveCardToD1();
-    input.value = savedUrl || '';
-    if (savedUrl) {
-      setShareBtnsBusy(false);
-    } else {
+    if (!savedUrl) {
+      input.value = '';
       setShareBtnsBusy(false);
       saveFailed();
+      return;
     }
+    input.value = savedUrl;
+    const pUrl = buildExpectedPosterUrl(window._cldMediaUrl, state.mediaType, window._cldCoverUrl);
+    if (pUrl) {
+      await prewarmPosterImage(pUrl, 4500);
+    } else if (state.mediaType === 'photo' && savedUrl.includes('?card=')) {
+      const cid = savedUrl.split('?card=')[1].split('&')[0];
+      await prewarmPosterImage(window.location.origin + '/api/poster/' + cid, 3000);
+    }
+    setShareBtnsBusy(false);
   }
 
   function getShareUrl() {
@@ -5984,7 +6065,7 @@ try {
       calBtn.addEventListener('click', () => downloadIcs(item));
       const waBtn = document.createElement('button');
       waBtn.type = 'button'; waBtn.className = 'sched-mini-act wa'; waBtn.textContent = 'Send';
-      waBtn.addEventListener('click', () => window.open('https://wa.me/?text=' + encodeURIComponent(item.text), '_blank', 'noopener'));
+      waBtn.addEventListener('click', () => window.location.href = 'https://wa.me/?text=' + encodeURIComponent(item.text));
       const delBtn = document.createElement('button');
       delBtn.type = 'button'; delBtn.className = 'sched-mini-act del'; delBtn.textContent = '×';
       delBtn.addEventListener('click', () => { saveSchedules(loadSchedules().filter(x => x.id !== item.id)); renderSchedules(); });
@@ -6027,7 +6108,7 @@ try {
   $('btnShareWA').addEventListener('click', () => {
     if (_lastSavedCardUrl) {
       $('shareLinkInput').value = _lastSavedCardUrl;
-      window.open('https://wa.me/?text=' + encodeURIComponent(buildThreeLine(_lastSavedCardUrl)), '_blank', 'noopener');
+      window.location.href = 'https://wa.me/?text=' + encodeURIComponent(buildThreeLine(_lastSavedCardUrl));
       return;
     }
     setShareBtnsBusy(true);
@@ -6035,7 +6116,7 @@ try {
       setShareBtnsBusy(false);
       if (!u) return saveFailed();
       $('shareLinkInput').value = u;
-      window.open('https://wa.me/?text=' + encodeURIComponent(buildThreeLine(u)), '_blank', 'noopener');
+      window.location.href = 'https://wa.me/?text=' + encodeURIComponent(buildThreeLine(u));
     });
   });
   $('btnShareNative').addEventListener('click', () => {
@@ -6063,6 +6144,21 @@ try {
         });
       } else {
         copyTextSafe(u).then(ok => showToast(ok ? 'Link copied ✓' : 'Tap link to copy'));
+      }
+    });
+  });
+  $('btnShareCopy').addEventListener('click', () => {
+    const val = _lastSavedCardUrl || $('shareLinkInput').value;
+    if (!val || !val.startsWith('http')) return;
+    copyTextSafe(val).then(ok => {
+      if (ok) {
+        const b = $('btnShareCopy');
+        const oldTxt = b.textContent;
+        b.textContent = tr().copied || 'Copied ✓';
+        setTimeout(() => { b.textContent = oldTxt; }, 1600);
+      } else {
+        $('shareLinkInput').select();
+        showToast('Tap link to copy');
       }
     });
   });
