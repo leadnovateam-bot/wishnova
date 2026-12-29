@@ -132,9 +132,7 @@ export default {
         const toName = (card.to || "").trim();
         const fromName = (card.from || "").trim();
         const msg = (card.msg || "A special greeting card is waiting for you!").trim();
-        const ogTitle = fromName || toName
-          ? `From ${fromName || "Someone"} → To ${toName || "You"}`
-          : "Special Greeting Card — LeadNova";
+        const ogTitle = toName ? `For ${toName}${fromName ? " — From " + fromName : ""}` : "Special Greeting Card — LeadNova";
         const ogImage = makePosterUrl(row.media_url, card.mediaType);
 
         let metaHtml = `
