@@ -1530,7 +1530,7 @@ try {
   <div class="curtain-from" id="curtainFrom"></div>
   <button type="button" class="curtain-play-btn" id="btnCurtainPlay"><span class="pi"></span><span id="curtainBtnText">Tap to Open</span></button>
   <div class="curtain-sub" id="curtainSub"></div>
-  <div style="position:absolute;right:10px;bottom:6px;font-size:11px;opacity:.5">v10</div>
+  <div style="position:absolute;right:10px;bottom:6px;font-size:11px;opacity:.5">v12</div>
 </div>
 <script>
 (function () {
@@ -1631,8 +1631,8 @@ try {
 
         <div class="media-stage" id="mediaStage">
           <div class="media-inner shape-full" id="mediaInner">
-            <img class="media-img" id="mediaImg" alt="Uploaded Photo">
-            <video class="media-vid" id="mediaVid" playsinline webkit-playsinline loop preload="metadata"></video>
+            <img class="media-img" id="mediaImg" alt="Uploaded Photo" crossorigin="anonymous">
+            <video class="media-vid" id="mediaVid" playsinline webkit-playsinline loop preload="metadata" crossorigin="anonymous"></video>
           </div>
         </div>
 
@@ -5242,7 +5242,7 @@ try {
       const scale = Math.min(1, 720 / Math.max(vw, vh));
       const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(vw * scale)); c.height = Math.max(1, Math.round(vh * scale));
       c.getContext('2d').drawImage(mediaVid, 0, 0, c.width, c.height);
-      state.coverDataUrl = c.toDataURL('image/jpeg', 0.8); state.vCoverOn = true; startBgCoverUpload(state.coverDataUrl); renderControls(); showToast(tr().coverSaved + ' ✓');
+      state.coverDataUrl = c.toDataURL('image/jpeg', 0.8); state.vCoverOn = true; window._cldCoverUrl = null; _lastSavedCardSig = ''; startBgCoverUpload(state.coverDataUrl); renderControls(); showToast(tr().coverSaved + ' ✓');
     } catch (_) { showToast('Play video once first'); }
   });
   $('btnClearCover').addEventListener('click', () => { state.coverDataUrl = null; state.vCoverOn = false; window._cldCoverUrl = null; _lastSavedCardSig = ''; renderControls(); });
@@ -5265,6 +5265,8 @@ try {
       if (!('filter' in CanvasRenderingContext2D.prototype)) applyFilterPixels(ctx, c, buildCombinedFilter(state.pFilterOn, state.photoFilter, state.photoFilterInt));
       state.coverDataUrl = c.toDataURL('image/jpeg', 0.85);
       state.pCoverOn = true;
+      window._cldCoverUrl = null;
+      _lastSavedCardSig = '';
       startBgCoverUpload(state.coverDataUrl);
       renderControls();
       showToast('Thumbnail saved ✓');
