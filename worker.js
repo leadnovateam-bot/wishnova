@@ -171,6 +171,7 @@ export default {
           `<meta property="og:site_name" content="LeadNova Studio">\n` +
           `<meta property="og:url" content="${escAttr(url.href)}">\n` +
           `<meta property="og:title" content="${escAttr(ogTitle)}">\n` +
+          `<meta property="og:description" content="Tap to open">\n` +
           `<meta name="twitter:card" content="${ogImage ? "summary_large_image" : "summary"}">\n` +
           `<meta name="twitter:title" content="${escAttr(ogTitle)}">\n`;
         if (ogImage) {
