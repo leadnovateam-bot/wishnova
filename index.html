@@ -230,6 +230,17 @@
 
   .media-stage { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; overflow: hidden; }
   .media-stage.visible { display: flex; }
+  #receiverPlayBtn {
+    position: fixed; z-index: 1000001; left: 50%; top: 50%; transform: translate(-50%, -50%);
+    display: none; align-items: center; justify-content: center; gap: 7px;
+    padding: 10px 17px; border: 1px solid rgba(255,255,255,.72); border-radius: 999px;
+    color: #241504; background: linear-gradient(135deg,#fff1a8 0%,#f5c542 48%,#d99116 100%);
+    box-shadow: 0 5px 22px rgba(0,0,0,.38), 0 0 18px rgba(245,197,66,.32);
+    font: 800 12px/1 system-ui,-apple-system,sans-serif; letter-spacing: .035em; cursor: pointer;
+    animation: receiverPlayGlow 2.2s ease-in-out infinite;
+  }
+  #receiverPlayBtn.visible { display: inline-flex; }
+  @keyframes receiverPlayGlow { 0%,100% { box-shadow: 0 5px 22px rgba(0,0,0,.38),0 0 12px rgba(245,197,66,.24); } 50% { box-shadow: 0 5px 24px rgba(0,0,0,.42),0 0 21px rgba(245,197,66,.48); } }
   .media-inner { width: 100%; height: 100%; position: relative; overflow: hidden; display: flex; align-items: center; justify-content: center; }
   .media-img, .media-vid { width: 100%; height: 100%; display: none; transform-origin: center center; transition: filter 0.2s ease; }
   .media-img.visible, .media-vid.visible { display: block; }
@@ -1505,6 +1516,7 @@ try {
   <button type="button" class="curtain-play-btn" id="btnCurtainPlay">▶ Tap to Open</button>
   <div class="curtain-sub" id="curtainSub">Please wait a moment</div>
 </div>
+<button type="button" id="receiverPlayBtn" aria-label="Tap to play video">▶ TAP TO PLAY</button>
 
 <div id="google_translate_element"></div>
 <div class="app" id="app">
@@ -5748,8 +5760,8 @@ try {
       return u.toString();
     } catch (_) { return 'https://leadnova.app/?view=1'; }
   }
-  const buildShareTextOnly = () => `${state.to.trim() || tr().defaultTo} — ${state.msg.trim() || tr().defaultMsg}${state.from.trim() ? `\n— ${state.from.trim()} —` : ''}`;
-  const buildThreeLine = () => `${state.to.trim() || tr().defaultTo} — ${state.msg.trim() || tr().defaultMsg}\n${state.from.trim() ? `— ${state.from.trim()} —` : ''}\n${getShareUrl()}`;
+  const buildShareTextOnly = () => `From ${state.from.trim() || 'Someone'} → To ${state.to.trim() || tr().defaultTo}`;
+  const buildThreeLine = () => `From ${state.from.trim() || 'Someone'} → To ${state.to.trim() || tr().defaultTo}\n${getShareUrl()}`;
 
   function loadSchedules() {
     try { return JSON.parse(localStorage.getItem(SCHED_KEY) || '[]'); } catch (_) { return []; }
@@ -5956,31 +5968,37 @@ try {
   const _initCardId = (new URLSearchParams(window.location.search).get('card') || '').trim();
   if (!_initCardId && new URLSearchParams(window.location.search).get('view') === '1') {
     document.body.classList.add('receiver-mode');
-    openFullscreen(true); startFinalPlayback();
+    openFullscreen(true);
+    state.isPlaying = false;
+    if (state.mediaType === 'video') { try { mediaVid.pause(); mediaVid.currentTime = 0; } catch (_) {} }
+    const legacyPlay = $('receiverPlayBtn');
+    if (legacyPlay) {
+      legacyPlay.classList.add('visible');
+      legacyPlay.onclick = () => { legacyPlay.classList.remove('visible'); startFinalPlayback(); };
+    }
+    document.documentElement.classList.add('card-ready');
+    const legacyCurtain = $('cardOpenCurtain');
+    if (legacyCurtain) { legacyCurtain.classList.add('hide'); setTimeout(() => { legacyCurtain.style.display='none'; document.documentElement.classList.remove('is-card-link'); }, 380); }
   }
   // Load shared card cleanly behind curtain -> Tap to Open & Play with FULL SOUND!
   function showCurtainReady(card, isVideo, onPlay) {
     const curtain = $('cardOpenCurtain');
-    const spinner = $('curtainSpinner');
-    const titleEl = $('curtainTitle');
-    const fromEl = $('curtainFrom');
-    const playBtn = $('btnCurtainPlay');
-    const subEl = $('curtainSub');
-    if (!curtain || !playBtn) { onPlay(); return; }
-    if (spinner) spinner.style.display = 'none';
-    const toN = (card && card.to || '').trim();
-    const fromN = (card && card.from || '').trim();
-    if (titleEl) titleEl.textContent = toN ? `For ${toN}` : 'Special Card for You';
-    if (fromEl) fromEl.textContent = fromN ? `From ${fromN}` : '';
-    if (subEl) subEl.textContent = isVideo ? '🔊 Tap below to play with sound' : '✨ Tap below to view card';
-    playBtn.textContent = isVideo ? '▶ Tap to Play' : '✨ Tap to Open';
-    playBtn.style.display = 'inline-flex';
+    const playBtn = $('receiverPlayBtn');
     document.documentElement.classList.add('card-ready');
-    playBtn.onclick = () => {
+    if (curtain) {
       curtain.classList.add('hide');
       setTimeout(() => { curtain.style.display = 'none'; document.documentElement.classList.remove('is-card-link'); }, 380);
+    }
+    if (isVideo && playBtn) {
+      playBtn.textContent = '▶ TAP TO PLAY';
+      playBtn.classList.add('visible');
+      playBtn.onclick = () => {
+        playBtn.classList.remove('visible');
+        onPlay();
+      };
+    } else {
       onPlay();
-    };
+    }
   }
 
   function waitMediaReady(isVideo, url, timeoutMs = 4500) {
@@ -6052,6 +6070,12 @@ try {
       initParticles();
       openFullscreen(true);
       await waitMediaReady(isVid, mUrl || data.media_data, 5000);
+      if (isVid) {
+        try {
+          mediaVid.pause();
+          mediaVid.currentTime = Math.max(0, state.vTrimOn ? (Number(state.trimStart) || 0) : 0);
+        } catch (_) {}
+      }
       showCurtainReady(data.card, isVid, () => {
         if (isVid) {
           try {
