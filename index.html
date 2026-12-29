@@ -4879,6 +4879,7 @@
 
   $('filePhoto').addEventListener('change', e => {
     const f = e.target.files[0]; if (!f) return;
+    window._rawMediaFile = f; window._rawMediaKind = 'photo'; window._cldMediaUrl = null;
     if (f.size > 15 * 1024 * 1024) { showToast('Photo too large (max 15 MB)'); e.target.value = ''; return; }
     if (f.type && !f.type.startsWith('image/')) { showToast('Unsupported photo format'); e.target.value = ''; return; }
     const prevUrl = state.mediaUrl;
@@ -4901,6 +4902,7 @@
   });
   $('fileVideo').addEventListener('change', e => {
     const f = e.target.files[0]; if (!f) return;
+    window._rawMediaFile = f; window._rawMediaKind = 'video'; window._cldMediaUrl = null;
     if (f.size > 100 * 1024 * 1024) { showToast('Video too large (max 100 MB)'); e.target.value = ''; return; }
     if (f.type && typeof mediaVid.canPlayType === 'function' && mediaVid.canPlayType(f.type) === '') {
       showToast('Video format unsupported on this browser'); e.target.value = ''; return;
@@ -4938,6 +4940,7 @@
   $('rngLogoSize').addEventListener('input', e => { state.logoSize = Number(e.target.value); $('valLogoSize').textContent = state.logoSize + 'px'; renderCard(); });
   $('rngStkSize').addEventListener('input', e => { state.stickerSize = Number(e.target.value); $('valStkSize').textContent = state.stickerSize + 'px'; renderCard(); });
   $('btnRemoveMedia').addEventListener('click', () => {
+    window._rawMediaFile = null; window._rawMediaKind = null; window._cldMediaUrl = null;
     const prevUrl = state.mediaUrl;
     state.mediaUrl = null; state.mediaType = 'none'; state.coverDataUrl = null;
     commitHistory(true); safeRevokeIfUnused(prevUrl);
@@ -5132,6 +5135,7 @@
   document.querySelectorAll('#audioModeGrid .chip').forEach(btn => btn.addEventListener('click', () => { state.audioMode = btn.dataset.amode; state.audioOn = true; renderControls(); syncAudio(); }));
   $('fileAudio').addEventListener('change', async e => {
     const f = e.target.files[0]; if (!f) return;
+    window._rawAudioFile = f; window._cldAudioUrl = null;
     if (f.size > 25 * 1024 * 1024) {
       $('customAudioName').textContent = f.name + ' (Max 25 MB)';
       showToast('Audio too large (max 25 MB)');
@@ -5173,7 +5177,9 @@
         clearInterval(recTimer); stream.getTracks().forEach(t => t.stop());
         const prevVoice = state.voiceUrl;
         const finalType = mediaRec.mimeType || chosenMime || 'audio/mp4';
-        state.voiceUrl = URL.createObjectURL(new Blob(recChunks, { type: finalType }));
+        const _voiceBlob = new Blob(recChunks, { type: finalType });
+        window._rawVoiceBlob = _voiceBlob; window._cldVoiceUrl = null;
+        state.voiceUrl = URL.createObjectURL(_voiceBlob);
         state.audioMode = 'voice'; state.audioOn = true;
         $('btnRecordVoice').classList.remove('rec-on'); $('btnRecordVoice').textContent = tr().btnRecStart;
         commitHistory(true); safeRevokeIfUnused(prevVoice);
@@ -5540,9 +5546,28 @@
 
   /* ===== UNIVERSAL 3-LINE SHARE + SCHEDULE SHARE ===== */
   const SCHED_KEY = 'leadnova_scheduled_shares_v1';
+  const CLD_CLOUD = 'daw6hlok';
+  const CLD_PRESET = 'wishnova_upload';
   let _lastSavedCardUrl = null;
   let _lastSavedCardSig = '';
   let _savingCardPromise = null;
+
+  async function uploadToCloudinary(fileOrBlob, filename) {
+    if (!fileOrBlob) return null;
+    try {
+      const fd = new FormData();
+      if (fileOrBlob instanceof File) fd.append('file', fileOrBlob);
+      else fd.append('file', fileOrBlob, filename || 'upload.webm');
+      fd.append('upload_preset', CLD_PRESET);
+      const res = await fetch(`https://api.cloudinary.com/v1_1/${CLD_CLOUD}/auto/upload`, {
+        method: 'POST',
+        body: fd
+      });
+      if (!res.ok) return null;
+      const data = await res.json();
+      return (data && data.secure_url) ? data.secure_url : null;
+    } catch (_) { return null; }
+  }
 
   function buildCardSharePayload() {
     return {
@@ -5561,11 +5586,17 @@
       capBgOn: !!state.capBgOn, capBgStyle: state.capBgStyle, capBgColor: state.capBgColor,
       capBgPad: state.capBgPad, capBgInt: state.capBgInt,
       cRatioOn: !!state.cRatioOn, canvasRatio: state.canvasRatio, canvasFreeW: state.canvasFreeW, canvasFreeH: state.canvasFreeH,
+      mediaType: state.mediaType || 'none',
       pFitOn: !!state.pFitOn, photoFit: state.photoFit, photoZoom: state.photoZoom, photoPanX: state.photoPanX || 0, photoPanY: state.photoPanY || 0,
       pMotionOn: !!state.pMotionOn, photoMotion: state.photoMotion,
       pFilterOn: !!state.pFilterOn, photoFilter: state.photoFilter, photoFilterInt: state.photoFilterInt,
       pShapeOn: !!state.pShapeOn, photoShape: state.photoShape,
       pFrameOn: !!state.pFrameOn, photoFrame: state.photoFrame,
+      vFitOn: !!state.vFitOn, vTrimOn: !!state.vTrimOn, trimStart: state.trimStart || 0, trimEnd: state.trimEnd || 0,
+      vSpeedOn: !!state.vSpeedOn, videoSpeed: state.videoSpeed || 1, videoDuration: state.videoDuration || 0,
+      audioOn: !!state.audioOn, audioMode: state.audioMode || 'default', tunesOn: !!state.tunesOn,
+      audioVol: state.audioVol ?? 75, tuneVol: state.tuneVol ?? 75, eqOn: !!state.eqOn, eqPreset: state.eqPreset || 'pop',
+      vizOn: !!state.vizOn, vizStyle: state.vizStyle || 'bars',
       fxOn: !!state.fxOn, fx: state.fx, fxDensity: state.fxDensity, fxSpeed: state.fxSpeed,
       stickersOn: !!state.stickersOn, stickerGlyph: state.stickerGlyph, stickerAnim: state.stickerAnim,
       stickerSize: state.stickerSize, stkX: state.stkX, stkY: state.stkY,
@@ -5591,14 +5622,10 @@
       }
       const c = document.createElement('canvas');
       c.width = w; c.height = h;
-      const ctx = c.getContext('2d');
-      ctx.drawImage(mediaImg, 0, 0, w, h);
+      c.getContext('2d').drawImage(mediaImg, 0, 0, w, h);
       let q = 0.72;
       let out = c.toDataURL('image/jpeg', q);
-      while (out.length > 680000 && q > 0.35) {
-        q -= 0.1;
-        out = c.toDataURL('image/jpeg', q);
-      }
+      while (out.length > 680000 && q > 0.35) { q -= 0.1; out = c.toDataURL('image/jpeg', q); }
       return out.length <= 740000 ? out : null;
     } catch (_) { return null; }
   }
@@ -5606,17 +5633,34 @@
   async function saveCardToD1() {
     if (!window.location.href.startsWith('http')) return getShareUrl();
     const card = buildCardSharePayload();
-    const mediaKey = state.mediaType === 'photo' ? (state.mediaUrl || '') : '';
+    const mediaKey = (state.mediaType !== 'none' ? (state.mediaUrl || '') : '') + '|' + (state.audioMode || '') + '|' + (state.voiceUrl || '') + '|' + (state.customAudioName || '');
     const sig = JSON.stringify(card) + '|' + mediaKey;
     if (_lastSavedCardUrl && _lastSavedCardSig === sig) return _lastSavedCardUrl;
     if (_savingCardPromise) return _savingCardPromise;
     _savingCardPromise = (async () => {
       try {
-        const media_data = compressPhotoForD1();
+        let media_url = window._cldMediaUrl || null;
+        let media_data = null;
+        const tasks = [];
+        if (state.mediaType !== 'none' && !media_url && window._rawMediaFile) {
+          tasks.push(uploadToCloudinary(window._rawMediaFile).then(u => { if (u) { window._cldMediaUrl = u; media_url = u; } }));
+        }
+        if (state.audioMode === 'custom' && !window._cldAudioUrl && window._rawAudioFile) {
+          tasks.push(uploadToCloudinary(window._rawAudioFile).then(u => { if (u) window._cldAudioUrl = u; }));
+        }
+        if (state.audioMode === 'voice' && !window._cldVoiceUrl && window._rawVoiceBlob) {
+          tasks.push(uploadToCloudinary(window._rawVoiceBlob, 'voice.webm').then(u => { if (u) window._cldVoiceUrl = u; }));
+        }
+        if (tasks.length) await Promise.all(tasks);
+
+        if (state.mediaType === 'photo' && !media_url) media_data = compressPhotoForD1();
+        if (state.audioMode === 'custom' && window._cldAudioUrl) card.sharedAudioUrl = window._cldAudioUrl;
+        else if (state.audioMode === 'voice' && window._cldVoiceUrl) card.sharedAudioUrl = window._cldVoiceUrl;
+
         const res = await fetch('/api/save-card', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ card, media_data })
+          body: JSON.stringify({ card, media_data, media_url })
         });
         if (!res.ok) return getShareUrl();
         const data = await res.json();
@@ -5638,7 +5682,7 @@
     $('shareModal').classList.add('visible');
     const input = $('shareLinkInput');
     const prevVal = input.value;
-    input.value = state.lang === 'bn' ? 'লিঙ্ক তৈরি হচ্ছে...' : (state.lang === 'hi' ? 'लिंक बन रहा है...' : 'Saving link...');
+    input.value = state.lang === 'bn' ? 'আপলোড হচ্ছে ও লিঙ্ক তৈরি হচ্ছে...' : (state.lang === 'hi' ? 'अपलोड हो रहा है...' : 'Uploading & saving link...');
     const savedUrl = await saveCardToD1();
     input.value = savedUrl || prevVal;
   }
@@ -5867,7 +5911,7 @@
     document.body.classList.add('receiver-mode');
     openFullscreen(true); startFinalPlayback();
   }
-  // Load shared card from Cloudflare D1 if ?card=<ID> is present
+  // Load shared card from Cloudflare D1 (+ Cloudinary photo/video/audio) if ?card=<ID> is present
   (async () => {
     try {
       const _cid = (new URLSearchParams(window.location.search).get('card') || '').trim();
@@ -5878,14 +5922,26 @@
       const data = await res.json();
       if (!data || !data.ok || !data.card) return;
       Object.assign(state, data.card);
-      if (data.media_data && data.media_data.startsWith('data:image/')) {
+      const mUrl = (data.media_url && data.media_url.startsWith('https://')) ? data.media_url : null;
+      if (state.mediaType === 'video' && mUrl) {
+        state.mediaType = 'video';
+        state.mediaUrl = mUrl;
+        mediaVid.src = mUrl;
+        try { mediaVid.load(); } catch (_) {}
+      } else if (mUrl) {
+        state.mediaType = 'photo';
+        state.mediaUrl = mUrl;
+        mediaImg.src = mUrl;
+      } else if (data.media_data && data.media_data.startsWith('data:image/')) {
         state.mediaType = 'photo';
         state.mediaUrl = data.media_data;
         mediaImg.src = data.media_data;
-      } else if (data.media_url && data.media_url.startsWith('https://')) {
-        state.mediaType = 'photo';
-        state.mediaUrl = data.media_url;
-        mediaImg.src = data.media_url;
+      }
+      if (data.card.sharedAudioUrl && data.card.sharedAudioUrl.startsWith('https://')) {
+        state.audioOn = true;
+        state.audioMode = 'voice';
+        state.voiceUrl = data.card.sharedAudioUrl;
+        try { voiceAudioEl.src = data.card.sharedAudioUrl; voiceAudioEl.load(); } catch (_) {}
       }
       _lastSavedCardUrl = window.location.href;
       renderCard(true);
@@ -5895,7 +5951,6 @@
       startFinalPlayback();
     } catch (_) {}
   })();
-
   /* ===== DESKTOP KEYBOARD SHORTCUTS (WINDOWS / MAC, ZERO MOBILE IMPACT) ===== */
   document.addEventListener('keydown', e => {
     const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
