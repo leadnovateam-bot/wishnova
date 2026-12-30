@@ -344,7 +344,7 @@
 
   /* ===== v19: COMPACT FUTURISTIC 9-BAND EQ + BASS/MID/TREBLE + LIVE GRAPHIC ===== */
   .eq-rack {
-    margin-top: 8px; padding: 6px 5px 5px; border-radius: 14px;
+    margin-top: 8px; padding: 3px 5px 3px; border-radius: 14px;
     background: linear-gradient(180deg, rgba(12,16,30,0.92) 0%, rgba(6,8,16,0.96) 100%);
     border: 1px solid rgba(34,211,238,0.34);
     box-shadow: inset 0 0 20px rgba(34,211,238,0.08), 0 4px 16px rgba(0,0,0,0.45);
@@ -372,7 +372,7 @@
   }
   .eq-band-col {
     position: relative; z-index: 1;
-    display: flex; flex-direction: column; align-items: center; gap: 1px;
+    display: flex; flex-direction: column; align-items: center; gap: 0px;
   }
   .eq-band-val {
     font-size: 8.5px; font-weight: 800; color: #fde047; line-height: 1.05;
@@ -380,12 +380,12 @@
     text-shadow: 0 0 6px rgba(250,204,21,0.5);
   }
   .eq-band-slider-wrap {
-    width: 100%; height: 98px; display: flex; align-items: center; justify-content: center;
+    width: 100%; height: 112px; display: flex; align-items: center; justify-content: center;
     position: relative; overflow: visible;
   }
   .eq-band-slider {
     -webkit-appearance: none; appearance: none;
-    width: 94px; height: 22px; margin: 0; background: transparent;
+    width: 108px; height: 22px; margin: 0; background: transparent;
     transform: rotate(-90deg); transform-origin: center;
     cursor: pointer; touch-action: none; flex-shrink: 0;
   }
@@ -1667,7 +1667,7 @@ try {
   <div class="curtain-from" id="curtainFrom"></div>
   <button type="button" class="curtain-play-btn" id="btnCurtainPlay"><span class="pi"></span><span id="curtainBtnText">Tap to Open</span></button>
   <div class="curtain-sub" id="curtainSub"></div>
-  <div style="position:absolute;right:10px;bottom:6px;font-size:11px;opacity:.5">v19</div>
+  <div style="position:absolute;right:10px;bottom:6px;font-size:11px;opacity:.5">v20</div>
 </div>
 <script>
 (function () {
@@ -2823,31 +2823,27 @@ try {
   <!-- ===== SHARE & SCHEDULE MODAL ===== -->
   <div class="modal-screen dialog-modal" id="shareModal">
     <div class="confirm-box" style="max-width:348px;">
-      <div class="promo-title" data-i18n="shareTitle">Share or Reminder</div>
+      <div class="promo-title" data-i18n="shareTitle">Share or Ready to Send</div>
 
       <div class="share-pane active" id="paneShareNow">
         <input class="share-link-box" id="shareLinkInput" type="text" readonly>
         <div class="share-wait-row" id="shareWaitRow"><span class="share-wait-spin"></span><span id="shareWaitText">Please wait...</span></div>
-        <div class="share-grid">
-          <button type="button" class="share-opt-btn wa" id="btnShareWA">💬 WhatsApp</button>
-          <button type="button" class="share-opt-btn" id="btnShareNative" style="display:inline-flex;align-items:center;justify-content:center;gap:6px;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg><span>Share</span></button>
-        </div>
-        <div class="share-grid">
-          <button type="button" class="share-opt-btn" id="tabShareSched" data-i18n="tabShareSched">⏰ Reminder</button>
-          <button type="button" class="share-opt-btn" id="btnShareCopy" data-i18n="copyLink">📋 Copy</button>
+        <div id="shareBtnsWrap">
+          <div class="share-grid">
+            <button type="button" class="share-opt-btn wa" id="btnShareWA">💬 WhatsApp</button>
+            <button type="button" class="share-opt-btn" id="btnShareNative" style="display:inline-flex;align-items:center;justify-content:center;gap:6px;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg><span>Share</span></button>
+          </div>
+          <div class="share-grid" style="margin-top:8px;">
+            <button type="button" class="share-opt-btn" id="tabShareSched" data-i18n="tabShareSched">📦 Ready to Send</button>
+            <button type="button" class="share-opt-btn" id="btnShareCopy" data-i18n="copyLink">📋 Copy</button>
+          </div>
         </div>
       </div>
 
       <div class="share-pane" id="paneShareSched">
-        <div class="promo-desc" data-i18n="schedDesc">Pick a date &amp; time. We'll save your reminder and alert you right on time.</div>
-        <input class="sched-input" id="schedRecipient" type="text" placeholder="Recipient name / note (optional)">
-        <div class="sched-presets">
-          <button type="button" class="sched-preset-btn" data-spreset="1h">+1 Hour</button>
-          <button type="button" class="sched-preset-btn" data-spreset="tom9">Tomorrow 9AM</button>
-          <button type="button" class="sched-preset-btn" data-spreset="eve8">Today 8PM</button>
-        </div>
-        <input class="sched-input" id="schedDateTime" type="datetime-local">
-        <button type="button" class="share-opt-btn wa" id="btnSaveSchedule" style="width:100%;" data-i18n="saveSched">⏰ Save Reminder</button>
+        <div class="promo-desc" data-i18n="schedDesc">Save finished cards here. Tap Send anytime to open WhatsApp directly for that receiver.</div>
+        <input class="sched-input" id="schedRecipient" type="text" placeholder="Note / name (optional)">
+        <button type="button" class="share-opt-btn wa" id="btnSaveSchedule" style="width:100%;" data-i18n="saveSched">💾 Save to Ready to Send</button>
         <button type="button" class="mini-reset" id="tabShareNow" style="width:100%; height:30px;">← Share</button>
         <div class="sched-list" id="schedList"></div>
       </div>
@@ -2943,7 +2939,7 @@ try {
       tabText:'Text', tabMedia:'Media', tabFx:'Style', tabAudio:'Audio', tabReveal:'Poster', tabAdjust:'Adjust', adjustTitle:'Custom Color & Light Adjust', adjustTip:'Fine-tune brightness, contrast, shadows, warmth & more for photos and videos.', modAdjust:'Manual Adjustments (On / Off)', lblBright:'Brightness', lblContrast:'Contrast', lblSat:'Saturation', lblWarm:'Warmth', lblHighlights:'Highlights', lblShadows:'Shadows', lblSharp:'Clarity', lblHue:'Tint / Hue', lblBlur:'Soften / Blur', lblFade:'Fade / Matte', lblVignette:'Vignette', lblGrain:'Film Grain', lblGradFilters:'10 Trendy Sober Filters',
       reset:'↺ Reset', resetAll:'↺ Reset', submitBtn:'🚀 Submit',
       back:'← Back', finish:'✓ Finish', play:'▶ Play', pause:'⏸ Pause',
-      shareBtn:'📤 Share', replayBtn:'↻ Replay', makeOwn:'Make Your Own', clickHere:'Click Here', shareTitle:'Share or Reminder', tabShareNow:'📤 Share Now', tabShareSched:'⏰ Reminder', schedDesc:'Pick a date & time. We will remind you right on time while this page is open (or add to calendar).', saveSched:'⏰ Set Reminder', moreApps:'📤 Share (All Apps)', lblTuneVol:'Tune Volume', lblVizW:'Bar Width', lblVizH:'Bar Height', phonePrivacyNote:'🔒 Numbers stay private for your dashboard only and are never shared in the link or message.', privacyTitle:'🔒 Content Privacy', lblKeepPrivacy:'Keep Privacy', lblShareOthers:'Share to Others', privacyNotePrivate:'Default: Keep Privacy is ON. Tap Share to Others only if you want to allow sharing.', privacyNotePublic:'Share to Others is ON: your content can be shared with others.',
+      shareBtn:'📤 Share', replayBtn:'↻ Replay', makeOwn:'Make Your Own', clickHere:'Click Here', shareTitle:'Share or Ready to Send', tabShareNow:'📤 Share Now', tabShareSched:'📦 Ready to Send', schedDesc:'Save finished cards here. Tap Send anytime to open WhatsApp directly for that receiver.', saveSched:'💾 Save to Ready to Send', moreApps:'📤 Share (All Apps)', lblTuneVol:'Tune Volume', lblVizW:'Bar Width', lblVizH:'Bar Height', phonePrivacyNote:'🔒 Numbers stay private for your dashboard only and are never shared in the link or message.', privacyTitle:'🔒 Content Privacy', lblKeepPrivacy:'Keep Privacy', lblShareOthers:'Share to Others', privacyNotePrivate:'Default: Keep Privacy is ON. Tap Share to Others only if you want to allow sharing.', privacyNotePublic:'Share to Others is ON: your content can be shared with others.',
       shareDesc:'Share your pure card link anywhere or copy it.',
       copyLink:'📋 Copy Link', copied:'✓ Copied!', cancel:'Cancel', confirmYes:'Yes, Reset',
       clear:'Clear', on:'ON', off:'OFF',
@@ -2994,7 +2990,7 @@ try {
       tabText:'লেখা', tabMedia:'মিডিয়া', tabFx:'সাজসজ্জা', tabAudio:'অডিও', tabReveal:'পোস্টার', tabAdjust:'এডজাস্ট', adjustTitle:'কাস্টম কালার ও লাইট এডজাস্ট', adjustTip:'ফটো ও ভিডিওর ব্রাইটনেস, কন্ট্রাস্ট, শ্যাডো, ওয়ার্মথ নিজের মতো ঠিক করুন।', modAdjust:'ম্যানুয়াল এডজাস্টমেন্ট (চালু / বন্ধ)', lblBright:'ব্রাইটনেস', lblContrast:'কন্ট্রাস্ট', lblSat:'স্যাচুরেশন', lblWarm:'ওয়ার্মথ', lblHighlights:'হাইলাইটস', lblShadows:'শ্যাডো', lblSharp:'ক্ল্যারিটি', lblHue:'টিন্ট / হিউ', lblBlur:'সফট / ব্লার', lblFade:'ফেড / ম্যাট', lblVignette:'ভিনিয়েট', lblGrain:'ফিল্ম গ্রেইন', lblGradFilters:'১০টি ট্রেন্ডি সোবার ফিল্টার',
       reset:'↺ রিসেট', resetAll:'↺ রিসেট', submitBtn:'🚀 সাবমিট',
       back:'← ফিরে যান', finish:'✓ শেষ', play:'▶ প্লে', pause:'⏸ পজ',
-      shareBtn:'📤 শেয়ার', replayBtn:'↻ রিপ্লে', makeOwn:'নিজে বানান', clickHere:'ক্লিক করুন', shareTitle:'শেয়ার বা রিমাইন্ডার', tabShareNow:'📤 এখনই শেয়ার', tabShareSched:'⏰ রিমাইন্ডার', schedDesc:'তারিখ ও সময় বেছে নিন। পেজ খোলা থাকলে ঠিক সময়ে রিমাইন্ডার পাবেন (অথবা ক্যালেন্ডারে সেভ করুন)।', saveSched:'⏰ রিমাইন্ডার সেট করুন', moreApps:'📤 শেয়ার (সব অ্যাপ)', lblTuneVol:'টিউন ভলিউম', lblVizW:'বারের চওড়া', lblVizH:'বারের উচ্চতা', phonePrivacyNote:'🔒 নাম্বার দুটি শুধু আপনার ড্যাশবোর্ডের জন্য প্রাইভেট থাকবে, লিংক বা মেসেজে কখনোই শেয়ার হবে না।', privacyTitle:'🔒 কন্টেন্ট প্রাইভেসি', lblKeepPrivacy:'কিপ প্রাইভেসি', lblShareOthers:'শেয়ার টু আদার্স', privacyNotePrivate:'ডিফল্টভাবে কিপ প্রাইভেসি চালু আছে। অন্যদের শেয়ার করার অনুমতি দিতে চাইলে শেয়ার টু আদার্সে টিক দিন।', privacyNotePublic:'শেয়ার টু আদার্স চালু আছে: এই কন্টেন্ট অন্যদের সাথে শেয়ার করা যাবে।',
+      shareBtn:'📤 শেয়ার', replayBtn:'↻ রিপ্লে', makeOwn:'নিজে বানান', clickHere:'ক্লিক করুন', shareTitle:'শেয়ার বা রেডি টু সেন্ড', tabShareNow:'📤 এখনই শেয়ার', tabShareSched:'📦 রেডি টু সেন্ড', schedDesc:'রেডি করা কার্ডগুলো এখানে সেভ রাখুন। সময় হলে Send চাপলেই সরাসরি ওই রিসিভারের WhatsApp খুলবে।', saveSched:'💾 রেডি টু সেন্ডে সেভ করুন', moreApps:'📤 শেয়ার (সব অ্যাপ)', lblTuneVol:'টিউন ভলিউম', lblVizW:'বারের চওড়া', lblVizH:'বারের উচ্চতা', phonePrivacyNote:'🔒 নাম্বার দুটি শুধু আপনার ড্যাশবোর্ডের জন্য প্রাইভেট থাকবে, লিংক বা মেসেজে কখনোই শেয়ার হবে না।', privacyTitle:'🔒 কন্টেন্ট প্রাইভেসি', lblKeepPrivacy:'কিপ প্রাইভেসি', lblShareOthers:'শেয়ার টু আদার্স', privacyNotePrivate:'ডিফল্টভাবে কিপ প্রাইভেসি চালু আছে। অন্যদের শেয়ার করার অনুমতি দিতে চাইলে শেয়ার টু আদার্সে টিক দিন।', privacyNotePublic:'শেয়ার টু আদার্স চালু আছে: এই কন্টেন্ট অন্যদের সাথে শেয়ার করা যাবে।',
       shareDesc:'যেকোনো অ্যাপে লিংকটা শেয়ার বা কপি করুন।',
       copyLink:'📋 লিংক কপি', copied:'✓ কপি হয়েছে!', cancel:'থাক', confirmYes:'হ্যাঁ, রিসেট',
       clear:'মুছুন', on:'চালু', off:'বন্ধ',
@@ -3045,7 +3041,7 @@ try {
       tabText:'टेक्स्ट', tabMedia:'मीडिया', tabFx:'स्टाइल', tabAudio:'ऑडियो', tabReveal:'पोस्टर', tabAdjust:'एडजस्ट', adjustTitle:'कस्टम कलर और लाइट एडजस्ट', adjustTip:'फ़ोटो और वीडियो की ब्राइटनेस, कंट्रास्ट, शैडो और वार्मथ खुद सेट करें।', modAdjust:'मैनुअल एडजस्टमेंट (चालू / बंद)', lblBright:'ब्राइटनेस', lblContrast:'कंट्रास्ट', lblSat:'सैचुरेशन', lblWarm:'वार्मथ', lblHighlights:'हाइलाइट्स', lblShadows:'शैडो', lblSharp:'क्लैरिटी', lblHue:'टिंट / ह्यू', lblBlur:'सॉफ़्ट / ब्लर', lblFade:'फ़ेड / मैट', lblVignette:'विगनेट', lblGrain:'फ़िल्म ग्रेन', lblGradFilters:'10 ट्रेंडी सोबर फ़िल्टर',
       reset:'↺ रीसेट', resetAll:'↺ रीसेट', submitBtn:'🚀 सबमिट',
       back:'← वापस', finish:'✓ समाप्त', play:'▶ प्ले', pause:'⏸ पॉज़',
-      shareBtn:'📤 शेयर', replayBtn:'↻ रीप्ले', makeOwn:'खुद बनाएँ', clickHere:'यहाँ क्लिक करें', shareTitle:'शेयर या रिमाइंडर', tabShareNow:'📤 अभी शेयर', tabShareSched:'⏰ रिमाइंडर', schedDesc:'तारीख और समय चुनें। पेज खुला होने पर सही समय पर रिमाइंडर मिलेगा (या कैलेंडर में जोड़ें)।', saveSched:'⏰ रिमाइंडर सेट करें', moreApps:'📤 शेयर (सभी ऐप्स)', lblTuneVol:'ट्यून वॉल्यूम', lblVizW:'बार चौड़ाई', lblVizH:'बार ऊंचाई', phonePrivacyNote:'🔒 दोनों नंबर सिर्फ आपके डैशबोर्ड के लिए प्राइवेट रहेंगे, लिंक या मैसेज में कभी शेयर नहीं होंगे।', privacyTitle:'🔒 कंटेंट प्राइवेसी', lblKeepPrivacy:'कीप प्राइवेसी', lblShareOthers:'शेयर टू अदर्स', privacyNotePrivate:'डिफ़ॉल्ट रूप से कीप प्राइवेसी चालू है। शेयर की अनुमति देने के लिए शेयर टू अदर्स पर टिक करें।', privacyNotePublic:'शेयर टू अदर्स चालू है: यह कंटेंट दूसरों के साथ शेयर किया जा सकता है।',
+      shareBtn:'📤 शेयर', replayBtn:'↻ रीप्ले', makeOwn:'खुद बनाएँ', clickHere:'यहाँ क्लिक करें', shareTitle:'शेयर या रेडी टू सेंड', tabShareNow:'📤 अभी शेयर', tabShareSched:'📦 रेडी टू सेंड', schedDesc:'तैयार कार्ड यहाँ सेव रखें। समय होने पर Send दबाते ही सीधे उस रिसीवर का WhatsApp खुलेगा।', saveSched:'💾 रेडी टू सेंड में सेव करें', moreApps:'📤 शेयर (सभी ऐप्स)', lblTuneVol:'ट्यून वॉल्यूम', lblVizW:'बार चौड़ाई', lblVizH:'बार ऊंचाई', phonePrivacyNote:'🔒 दोनों नंबर सिर्फ आपके डैशबोर्ड के लिए प्राइवेट रहेंगे, लिंक या मैसेज में कभी शेयर नहीं होंगे।', privacyTitle:'🔒 कंटेंट प्राइवेसी', lblKeepPrivacy:'कीप प्राइवेसी', lblShareOthers:'शेयर टू अदर्स', privacyNotePrivate:'डिफ़ॉल्ट रूप से कीप प्राइवेसी चालू है। शेयर की अनुमति देने के लिए शेयर टू अदर्स पर टिक करें।', privacyNotePublic:'शेयर टू अदर्स चालू है: यह कंटेंट दूसरों के साथ शेयर किया जा सकता है।',
       shareDesc:'किसी भी ऐप पर लिंक शेयर या कॉपी करें।',
       copyLink:'📋 लिंक कॉपी', copied:'✓ कॉपी हुआ!', cancel:'रद्द', confirmYes:'हाँ, रीसेट',
       clear:'हटाएँ', on:'चालू', off:'बंद',
@@ -6213,42 +6209,24 @@ try {
     }
   }
 
-  function uploadToCloudinary(fileOrBlob, filename, onProgress) {
-    if (!fileOrBlob) return Promise.resolve(null);
-    return new Promise(resolve => {
-      try {
-        const mime = (fileOrBlob.type || '').toLowerCase();
-        const isImg = mime.startsWith('image/') || /\.(jpe?g|png|webp|gif)$/i.test(filename || fileOrBlob.name || '');
-        const isVidOrAud = mime.startsWith('video/') || mime.startsWith('audio/') || /\.(mp4|mov|webm|mkv|m4v|mp3|wav|m4a|ogg|aac)$/i.test(filename || fileOrBlob.name || '');
-        const resType = isImg ? 'image' : (isVidOrAud ? 'video' : 'auto');
-        const fd = new FormData();
-        if (fileOrBlob instanceof File) fd.append('file', fileOrBlob);
-        else fd.append('file', fileOrBlob, filename || 'upload.webm');
-        fd.append('upload_preset', CLD_PRESET);
-        const xhr = new XMLHttpRequest();
-        xhr.open('POST', `https://api.cloudinary.com/v1_1/${CLD_CLOUD}/${resType}/upload`, true);
-        xhr.timeout = 45000;
-        xhr.upload.onprogress = ev => {
-          if (ev.lengthComputable && ev.total > 0) {
-            const pct = Math.min(99, Math.round((ev.loaded / ev.total) * 100));
-            if (onProgress) onProgress(pct);
-          }
-        };
-        xhr.onload = () => {
-          if (xhr.status >= 200 && xhr.status < 300) {
-            try {
-              const data = JSON.parse(xhr.responseText);
-              resolve((data && data.secure_url) ? data.secure_url : null);
-              return;
-            } catch (_) {}
-          }
-          resolve(null);
-        };
-        xhr.onerror = () => resolve(null);
-        xhr.ontimeout = () => resolve(null);
-        xhr.send(fd);
-      } catch (_) { resolve(null); }
-    });
+  async function uploadToCloudinary(fileOrBlob, filename) {
+    if (!fileOrBlob) return null;
+    try {
+      const fd = new FormData();
+      if (fileOrBlob instanceof File) fd.append('file', fileOrBlob);
+      else fd.append('file', fileOrBlob, filename || 'upload.webm');
+      fd.append('upload_preset', CLD_PRESET);
+      const ac = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+      const timer = ac ? setTimeout(() => { try { ac.abort(); } catch (_) {} }, 45000) : null;
+      const res = await fetch(`https://api.cloudinary.com/v1_1/${CLD_CLOUD}/auto/upload`, {
+        method: 'POST',
+        body: fd,
+        signal: ac ? ac.signal : undefined
+      }).finally(() => { if (timer) clearTimeout(timer); });
+      if (!res.ok) return null;
+      const data = await res.json();
+      return (data && data.secure_url) ? data.secure_url : null;
+    } catch (_) { return null; }
   }
 
   function dataUrlToBlob(dataUrl) {
@@ -6373,6 +6351,8 @@ try {
       const b = $(id);
       if (b) b.disabled = !!busy;
     });
+    const bw = $('shareBtnsWrap');
+    if (bw) bw.style.display = busy ? 'none' : '';
     const wr = $('shareWaitRow');
     if (wr) wr.classList.toggle('visible', !!busy);
     const wt = $('shareWaitText');
@@ -6560,7 +6540,7 @@ try {
     $('paneShareNow').classList.toggle('active', !isSched);
     $('paneShareSched').classList.toggle('active', isSched);
     if (isSched) {
-      if (!$('schedDateTime').value) {
+      if ($('schedDateTime') && !$('schedDateTime').value) {
         const d = new Date(Date.now() + 60 * 60 * 1000);
         $('schedDateTime').value = toLocalInputVal(d);
       }
@@ -6606,38 +6586,41 @@ try {
   function renderSchedules() {
     const box = $('schedList');
     if (!box) return;
-    const list = loadSchedules().sort((a, b) => a.when - b.when);
+    const list = loadSchedules().sort((a, b) => (b.savedAt || b.when || 0) - (a.savedAt || a.when || 0));
     box.innerHTML = '';
     if (!list.length) {
-      box.innerHTML = '<div class="mod-sub-tip" style="text-align:center; padding:4px 0;">No scheduled shares yet.</div>';
+      box.innerHTML = '<div class="mod-sub-tip" style="text-align:center; padding:4px 0;">No saved cards yet.</div>';
       return;
     }
     list.forEach(item => {
-      const isDue = item.when <= Date.now();
       const row = document.createElement('div');
-      row.className = 'sched-item' + (isDue ? ' due' : '');
+      row.className = 'sched-item';
       const meta = document.createElement('div');
       meta.className = 'sched-item-meta';
       const title = document.createElement('div');
       title.className = 'sched-item-title';
-      title.textContent = (item.recipient || state.to || 'Card Share') + ' · ' + new Date(item.when).toLocaleString((state.lang || 'en') + '-u-nu-latn', { month:'short', day:'numeric', hour:'2-digit', minute:'2-digit' });
+      title.textContent = (item.recipient || 'Saved Card');
       const sub = document.createElement('div');
       sub.className = 'sched-item-sub';
-      sub.textContent = formatCountdown(item.when);
+      sub.textContent = item.phone ? ('📱 ' + item.phone) : 'Ready to send';
       meta.appendChild(title); meta.appendChild(sub);
 
       const acts = document.createElement('div');
       acts.className = 'sched-item-acts';
-      const calBtn = document.createElement('button');
-      calBtn.type = 'button'; calBtn.className = 'sched-mini-act'; calBtn.textContent = '📅'; calBtn.title = 'Add Reminder';
-      calBtn.addEventListener('click', () => downloadIcs(item));
       const waBtn = document.createElement('button');
       waBtn.type = 'button'; waBtn.className = 'sched-mini-act wa'; waBtn.textContent = 'Send';
-      waBtn.addEventListener('click', () => window.location.href = 'https://wa.me/?text=' + encodeURIComponent(item.text));
+      waBtn.addEventListener('click', () => {
+        const raw = String(item.phone || '').replace(/[^\d]/g, '');
+        let waNum = '';
+        if (raw.length === 10 && /^[6-9]/.test(raw)) waNum = '91' + raw;
+        else if (raw.length >= 11 && raw.length <= 15) waNum = raw;
+        const base = waNum ? ('https://wa.me/' + waNum) : 'https://wa.me/';
+        window.location.href = base + '?text=' + encodeURIComponent(item.text);
+      });
       const delBtn = document.createElement('button');
       delBtn.type = 'button'; delBtn.className = 'sched-mini-act del'; delBtn.textContent = '×';
       delBtn.addEventListener('click', () => { saveSchedules(loadSchedules().filter(x => x.id !== item.id)); renderSchedules(); });
-      acts.appendChild(calBtn); acts.appendChild(waBtn); acts.appendChild(delBtn);
+      acts.appendChild(waBtn); acts.appendChild(delBtn);
       row.appendChild(meta); row.appendChild(acts);
       box.appendChild(row);
     });
@@ -6755,19 +6738,18 @@ try {
     });
   });
   $('btnSaveSchedule').addEventListener('click', async () => {
-    const val = $('schedDateTime').value;
-    if (!val) return showToast('Pick date & time');
-    const when = new Date(val).getTime();
-    if (isNaN(when) || when <= Date.now() - 30000) return showToast('Choose a future time');
-    const rec = $('schedRecipient').value.trim();
-    const u = await saveCardToD1();
+    const rec = ($('schedRecipient').value || '').trim() || (state.to || '').trim() || 'Saved Card';
+    const phone = String(state.toPhone || ($('inpToPhone') ? $('inpToPhone').value : '') || '').trim();
+    setShareBtnsBusy(true);
+    const u = _lastSavedCardUrl || await saveCardToD1();
+    setShareBtnsBusy(false);
     if (!u) return saveFailed();
     const list = loadSchedules();
-    list.push({ id: String(Date.now()), recipient: rec, when, text: buildThreeLine(u), notified: false });
+    list.push({ id: String(Date.now()), recipient: rec, phone, savedAt: Date.now(), text: buildThreeLine(u) });
     saveSchedules(list);
     $('schedRecipient').value = '';
     renderSchedules();
-    showToast('Scheduled ✓');
+    showToast('Saved ✓');
   });
 
   window.addEventListener('resize', () => { resizeFxCanvas(); if (fullModal.classList.contains('ended')) syncEndBarOffset(); });
