@@ -351,8 +351,8 @@
     position: relative; overflow: hidden;
   }
   .eq-live-canvas {
-    position: absolute; left: 4px; right: 4px; top: 15px; height: 118px;
-    width: calc(100% - 8px); pointer-events: none; z-index: 0; opacity: 0.78;
+    position: absolute; left: 4px; right: 4px; top: 18px; height: 96px;
+    width: calc(100% - 8px); pointer-events: none; z-index: 0; opacity: 0.72;
   }
   .eq-bands-wrap {
     position: relative; z-index: 1;
@@ -380,14 +380,14 @@
     text-shadow: 0 0 6px rgba(250,204,21,0.5);
   }
   .eq-band-slider-wrap {
-    width: 100%; height: 118px; margin: 2px 0; display: flex; align-items: center; justify-content: center;
+    width: 100%; height: 112px; display: flex; align-items: center; justify-content: center;
     position: relative; overflow: visible;
   }
-  .eq-band-slider {
+  .eq-band-slider-wrap input[type="range"].eq-band-slider {
     -webkit-appearance: none; appearance: none;
-    width: 114px; height: 22px; margin: 0; background: transparent;
+    width: 104px; min-width: 104px; height: 22px; margin: 0; padding: 0; background: transparent;
     transform: rotate(-90deg); transform-origin: center;
-    cursor: pointer; touch-action: none; flex-shrink: 0;
+    cursor: pointer; touch-action: none; flex: none;
   }
   .eq-band-slider.zone-bass::-webkit-slider-runnable-track {
     height: 6px; border-radius: 999px;
@@ -1365,7 +1365,7 @@
     animation: curSpin 0.8s linear infinite;
   }
   .share-opt-btn:disabled {
-    opacity: 0.42 !important; filter: grayscale(0.65) !important;
+    opacity: 0.45 !important; filter: grayscale(0.65) !important;
     cursor: not-allowed !important; pointer-events: none !important;
     transition: opacity 0.2s ease, filter 0.2s ease;
   }
@@ -4121,8 +4121,7 @@ try {
           if (state.mediaType === 'video' && state.vAudioOn) connectMediaElToEq(mediaVid, 'video');
           if (state.audioMode === 'voice' && state.voiceUrl) connectMediaElToEq(voiceAudioEl, 'voice');
           applyEqGains();
-          if (typeof drawEqLiveGraphic === 'function') drawEqLiveGraphic();
-          if (typeof ensureFxLoop === 'function') ensureFxLoop();
+          ensureFxLoop(); drawEqLiveGraphic();
           document.querySelectorAll('#eqGrid .chip').forEach(c => c.classList.remove('active'));
         });
         const lblEl = document.createElement('span');
@@ -4817,10 +4816,7 @@ try {
       ensureAudioCtx();
       if (state.mediaType === 'video' && state.vAudioOn) connectMediaElToEq(mediaVid, 'video');
       if (state.audioMode === 'voice' && state.voiceUrl) connectMediaElToEq(voiceAudioEl, 'voice');
-      applyEqGains();
-      if (typeof drawEqLiveGraphic === 'function') drawEqLiveGraphic();
-      if (typeof ensureFxLoop === 'function') ensureFxLoop();
-      renderControls();
+      applyEqGains(); renderControls(); ensureFxLoop(); drawEqLiveGraphic();
     });
     renderEqBandSliders();
     buildChips('vizGrid', VIZ_IDS, d.vizList, state.vizStyle, id => { state.vizStyle = id; state.vizOn = true; state.selectedObj = 'viz'; renderCard(); renderControls(); });
@@ -6310,7 +6306,7 @@ try {
       }
     };
     const upPromise = isPhoto ? compressPhotoForUpload(file).then(f2 => uploadToCloudinary(f2, 'photo.jpg', onProg)) : uploadToCloudinary(file, undefined, onProg);
-    window._mediaUploadPromise = upPromise.then(u => {
+    const job = upPromise.then(u => {
       if (u && window._rawMediaFile === file) {
         window._cldMediaUrl = u;
         window._mediaUploadPct = 100;
@@ -6318,7 +6314,8 @@ try {
         if (pUrl) prewarmPosterImage(pUrl, 6000);
       }
       return u;
-    }).finally(() => { window._mediaUploadPromise = null; });
+    }).finally(() => { if (window._mediaUploadPromise === job) window._mediaUploadPromise = null; });
+    window._mediaUploadPromise = job;
   }
 
   function startBgCoverUpload(dataUrl) {
@@ -6326,41 +6323,41 @@ try {
     window._cldCoverUrl = null;
     const blob = dataUrlToBlob(dataUrl);
     if (!blob) return;
-    window._coverUploadPromise = uploadToCloudinary(blob, 'cover.jpg', pct => _setWaitProgressText(pct)).then(u => {
+    const job = uploadToCloudinary(blob, 'cover.jpg', pct => _setWaitProgressText(pct)).then(u => {
       if (u && state.coverDataUrl === dataUrl) { window._cldCoverUrl = u; prewarmPosterImage(u, 6000); }
       return u;
-    }).finally(() => { window._coverUploadPromise = null; });
+    }).finally(() => { if (window._coverUploadPromise === job) window._coverUploadPromise = null; });
+    window._coverUploadPromise = job;
   }
 
   function startBgAudioUpload(file) {
     if (!file || !window.location.href.startsWith('http')) return;
     window._cldAudioUrl = null;
-    window._audioUploadPromise = uploadToCloudinary(file, undefined, pct => _setWaitProgressText(pct)).then(u => {
+    const job = uploadToCloudinary(file, undefined, pct => _setWaitProgressText(pct)).then(u => {
       if (u && window._rawAudioFile === file) window._cldAudioUrl = u;
       return u;
-    }).finally(() => { window._audioUploadPromise = null; });
+    }).finally(() => { if (window._audioUploadPromise === job) window._audioUploadPromise = null; });
+    window._audioUploadPromise = job;
   }
 
   function startBgVoiceUpload(blob) {
     if (!blob || !window.location.href.startsWith('http')) return;
     window._cldVoiceUrl = null;
-    window._voiceUploadPromise = uploadToCloudinary(blob, 'voice.webm', pct => _setWaitProgressText(pct)).then(u => {
+    const job = uploadToCloudinary(blob, 'voice.webm', pct => _setWaitProgressText(pct)).then(u => {
       if (u && window._rawVoiceBlob === blob) window._cldVoiceUrl = u;
       return u;
-    }).finally(() => { window._voiceUploadPromise = null; });
+    }).finally(() => { if (window._voiceUploadPromise === job) window._voiceUploadPromise = null; });
+    window._voiceUploadPromise = job;
   }
 
   function setShareBtnsBusy(busy, waitLabel) {
     ['btnShareWA', 'btnShareNative', 'tabShareSched', 'btnShareCopy', 'btnSaveSchedule'].forEach(id => {
       const b = $(id);
-      if (b) b.disabled = !!busy;
+      if (!b) return;
+      b.disabled = !!busy;
+      b.style.opacity = busy ? '0.45' : '';
+      b.style.pointerEvents = busy ? 'none' : '';
     });
-    const bw = $('shareBtnsWrap');
-    if (bw) {
-      bw.style.display = '';
-      bw.style.opacity = busy ? '0.45' : '';
-      bw.style.pointerEvents = busy ? 'none' : '';
-    }
     const wr = $('shareWaitRow');
     if (wr) wr.classList.toggle('visible', !!busy);
     const wt = $('shareWaitText');
@@ -6506,7 +6503,7 @@ try {
     setShareBtnsBusy(true);
     if (window._mediaUploadPromise && window._mediaUploadPct > 0 && window._mediaUploadPct < 100) _setWaitProgressText(window._mediaUploadPct);
     input.value = state.lang === 'bn' ? 'লোড হচ্ছে...' : (state.lang === 'hi' ? 'लोड हो रहा है...' : 'Loading...');
-    const savedUrl = await saveCardToD1();
+    const savedUrl = await saveCardToD1().catch(() => null);
     if (!savedUrl) {
       input.value = '';
       setShareBtnsBusy(false);
@@ -6607,10 +6604,11 @@ try {
       meta.className = 'sched-item-meta';
       const title = document.createElement('div');
       title.className = 'sched-item-title';
-      title.textContent = (item.recipient || 'Saved Card');
+      const who = item.name || item.recipient || 'Saved Card';
+      title.textContent = who + (item.name && item.recipient && item.recipient !== item.name ? ' (' + item.recipient + ')' : '');
       const sub = document.createElement('div');
       sub.className = 'sched-item-sub';
-      sub.textContent = item.phone ? ('📱 ' + item.phone) : 'Ready to send';
+      sub.textContent = '📱 ' + (item.phone || 'No number');
       meta.appendChild(title); meta.appendChild(sub);
 
       const acts = document.createElement('div');
@@ -6618,12 +6616,7 @@ try {
       const waBtn = document.createElement('button');
       waBtn.type = 'button'; waBtn.className = 'sched-mini-act wa'; waBtn.textContent = 'Send';
       waBtn.addEventListener('click', () => {
-        const raw = String(item.phone || '').replace(/[^\d]/g, '');
-        let waNum = '';
-        if (raw.length === 10 && /^[6-9]/.test(raw)) waNum = '91' + raw;
-        else if (raw.length >= 11 && raw.length <= 15) waNum = raw;
-        const base = waNum ? ('https://wa.me/' + waNum) : 'https://wa.me/';
-        window.location.href = base + '?text=' + encodeURIComponent(item.text);
+        window.location.href = _waUrlFor(item.phone, item.text);
       });
       const delBtn = document.createElement('button');
       delBtn.type = 'button'; delBtn.className = 'sched-mini-act del'; delBtn.textContent = '×';
@@ -6664,13 +6657,13 @@ try {
       return !!ok;
     } catch (_) { return false; }
   }
+  function _waUrlFor(phone, text) {
+    let num = String(phone || '').replace(/\D/g, '').replace(/^0+/, '');
+    if (num.length === 10 && /^[6-9]/.test(num)) num = '91' + num;
+    return 'https://wa.me/' + num + '?text=' + encodeURIComponent(text);
+  }
   function _buildReceiverWaUrl(text) {
-    const raw = String(state.toPhone || ($('inpToPhone') ? $('inpToPhone').value : '') || '').replace(/[^\d]/g, '');
-    let waNum = '';
-    if (raw.length === 10 && /^[6-9]/.test(raw)) waNum = '91' + raw;
-    else if (raw.length >= 11 && raw.length <= 15) waNum = raw;
-    const base = waNum ? ('https://wa.me/' + waNum) : 'https://wa.me/';
-    return base + '?text=' + encodeURIComponent(text);
+    return _waUrlFor(state.toPhone || ($('inpToPhone') ? $('inpToPhone').value : ''), text);
   }
   $('btnShareWA').addEventListener('click', () => {
     if (_lastSavedCardUrl) {
@@ -6753,7 +6746,7 @@ try {
     setShareBtnsBusy(false);
     if (!u) return saveFailed();
     const list = loadSchedules();
-    list.push({ id: String(Date.now()), recipient: rec, phone, savedAt: Date.now(), text: buildThreeLine(u) });
+    list.push({ id: String(Date.now()), recipient: rec, name: (state.to || '').trim(), phone, savedAt: Date.now(), text: buildThreeLine(u) });
     saveSchedules(list);
     $('schedRecipient').value = '';
     renderSchedules();
