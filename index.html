@@ -342,69 +342,72 @@
   .viz-box.locked { cursor: default; border-color: transparent !important; background: transparent !important; pointer-events: none; }
   .viz-box.locked .box-del, .viz-box.locked .box-resize { display: none !important; }
 
-  /* ===== v17: FULL-HEIGHT NEON 9-BAND EQ + 0 dB LINE ===== */
+  /* ===== v18: STUDIO EDGE-TO-EDGE 9-BAND EQ (MAX SLIDER TRAVEL) ===== */
   .eq-bands-wrap {
     position: relative;
     display: grid; grid-template-columns: repeat(9, minmax(0, 1fr));
-    gap: 2px; margin-top: 10px; padding: 12px 6px 10px;
+    gap: 1px; margin-top: 8px; padding: 5px 4px 4px;
     border-radius: 14px;
-    background: linear-gradient(180deg, rgba(15,23,42,0.72) 0%, rgba(10,10,20,0.86) 100%);
-    border: 1px solid rgba(34,211,238,0.28);
-    box-shadow: inset 0 1px 12px rgba(34,211,238,0.08), 0 4px 16px rgba(0,0,0,0.35);
+    background: linear-gradient(180deg, rgba(16,18,32,0.88) 0%, rgba(8,10,18,0.94) 100%);
+    border: 1px solid rgba(250,204,21,0.28);
+    box-shadow: inset 0 1px 14px rgba(34,211,238,0.08), 0 4px 16px rgba(0,0,0,0.42);
   }
   .eq-bands-wrap::before {
-    content: ""; position: absolute; left: 8px; right: 8px; top: 50%;
-    border-top: 1px dashed rgba(34,211,238,0.42);
-    pointer-events: none; z-index: 0; transform: translateY(-2px);
+    content: ""; position: absolute; left: 6px; right: 6px; top: 50%;
+    border-top: 1px dashed rgba(250,204,21,0.48);
+    pointer-events: none; z-index: 0;
   }
   .eq-bands-wrap::after {
-    content: "0 dB"; position: absolute; right: 8px; top: calc(50% - 13px);
-    font-size: 8px; font-weight: 700; letter-spacing: 0.4px;
-    color: rgba(34,211,238,0.75); pointer-events: none; z-index: 0;
+    content: "0 dB"; position: absolute; right: 6px; top: calc(50% - 12px);
+    font-size: 7.5px; font-weight: 800; letter-spacing: 0.4px;
+    color: rgba(250,204,21,0.8); pointer-events: none; z-index: 0;
+    background: rgba(8,10,18,0.65); padding: 0 3px; border-radius: 3px;
   }
   .eq-band-col {
     position: relative; z-index: 1;
-    display: flex; flex-direction: column; align-items: center; gap: 6px;
+    display: flex; flex-direction: column; align-items: center; gap: 2px;
   }
   .eq-band-val {
-    font-size: 9px; font-weight: 800; color: #fde047; line-height: 1;
+    font-size: 8.5px; font-weight: 800; color: #fde047; line-height: 1.05;
     font-variant-numeric: tabular-nums;
-    text-shadow: 0 0 6px rgba(250,204,21,0.5);
+    text-shadow: 0 0 6px rgba(250,204,21,0.45);
   }
   .eq-band-slider-wrap {
-    width: 28px; height: 168px; display: flex; align-items: center; justify-content: center;
+    width: 100%; height: 186px; display: flex; align-items: center; justify-content: center;
+    position: relative; overflow: visible;
   }
   .eq-band-slider {
     -webkit-appearance: none; appearance: none;
-    width: 156px; height: 22px; margin: 0; background: transparent;
+    width: 182px; height: 22px; margin: 0; background: transparent;
     transform: rotate(-90deg); transform-origin: center;
     cursor: pointer; touch-action: none;
+    flex-shrink: 0;
   }
   .eq-band-slider::-webkit-slider-runnable-track {
-    height: 6px; border-radius: 999px;
-    background: linear-gradient(90deg, rgba(244,63,94,0.45) 0%, rgba(34,211,238,0.55) 50%, rgba(168,85,247,0.7) 100%);
-    box-shadow: inset 0 1px 2px rgba(0,0,0,0.6), 0 0 6px rgba(34,211,238,0.22);
+    height: 7px; border-radius: 999px;
+    background: linear-gradient(90deg, rgba(244,63,94,0.6) 0%, rgba(34,211,238,0.55) 50%, rgba(250,204,21,0.8) 100%);
+    box-shadow: inset 0 1px 2px rgba(0,0,0,0.65), 0 0 6px rgba(34,211,238,0.22);
   }
   .eq-band-slider::-webkit-slider-thumb {
     -webkit-appearance: none; appearance: none;
-    width: 18px; height: 18px; margin-top: -6px; border-radius: 50%;
-    background: radial-gradient(circle at 35% 30%, #ffffff 0%, #22d3ee 48%, #0284c7 100%);
-    border: 1.5px solid #e0f2fe;
-    box-shadow: 0 0 10px rgba(34,211,238,0.85), 0 2px 4px rgba(0,0,0,0.55);
+    width: 18px; height: 18px; margin-top: -5.5px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #ffffff 0%, #fde047 38%, #06b6d4 100%);
+    border: 1.5px solid #fef9c3;
+    box-shadow: 0 0 10px rgba(250,204,21,0.75), 0 2px 5px rgba(0,0,0,0.6);
   }
   .eq-band-slider::-moz-range-track {
-    height: 6px; border-radius: 999px;
-    background: linear-gradient(90deg, rgba(244,63,94,0.45) 0%, rgba(34,211,238,0.55) 50%, rgba(168,85,247,0.7) 100%);
-    box-shadow: inset 0 1px 2px rgba(0,0,0,0.6);
+    height: 7px; border-radius: 999px;
+    background: linear-gradient(90deg, rgba(244,63,94,0.6) 0%, rgba(34,211,238,0.55) 50%, rgba(250,204,21,0.8) 100%);
+    box-shadow: inset 0 1px 2px rgba(0,0,0,0.65);
   }
   .eq-band-slider::-moz-range-thumb {
     width: 18px; height: 18px; border-radius: 50%;
-    background: radial-gradient(circle at 35% 30%, #ffffff 0%, #22d3ee 48%, #0284c7 100%);
-    border: 1.5px solid #e0f2fe;
-    box-shadow: 0 0 10px rgba(34,211,238,0.85), 0 2px 4px rgba(0,0,0,0.55);
+    background: radial-gradient(circle at 35% 30%, #ffffff 0%, #fde047 38%, #06b6d4 100%);
+    border: 1.5px solid #fef9c3;
+    box-shadow: 0 0 10px rgba(250,204,21,0.75), 0 2px 5px rgba(0,0,0,0.6);
   }
   .eq-band-lbl {
-    font-size: 9px; font-weight: 700; color: rgba(226,232,240,0.88); line-height: 1;
+    font-size: 8.5px; font-weight: 700; color: rgba(226,232,240,0.9); line-height: 1.05;
   }
   .phone-pick-wrap {
     display: flex; align-items: stretch; gap: 5px; width: 100%;
@@ -1634,7 +1637,7 @@ try {
   <div class="curtain-from" id="curtainFrom"></div>
   <button type="button" class="curtain-play-btn" id="btnCurtainPlay"><span class="pi"></span><span id="curtainBtnText">Tap to Open</span></button>
   <div class="curtain-sub" id="curtainSub"></div>
-  <div style="position:absolute;right:10px;bottom:6px;font-size:11px;opacity:.5">v17</div>
+  <div style="position:absolute;right:10px;bottom:6px;font-size:11px;opacity:.5">v18</div>
 </div>
 <script>
 (function () {
@@ -2952,7 +2955,7 @@ try {
       objAnims:['Still','Pulse','Float','Spin','Glow'],
       fxList:['Gold Dust','Starburst','Petals','Confetti','Fireflies','Bokeh','Snow','Sun Rays','Hearts','Diamond'],
       eqList:['Pop','Jazz','Classic','Bass','Vocal'],
-      vizList:['Plasma','Cyber','Orbital','Matrix','Laser'],
+      vizList:['Aurora','Halo','Lotus','Sparkle','Pulse'],
       rvStyles:['Glass','Gold','Neon','Ivory','Velvet'],
       rvAnims:['Silk Fade','Rise In','Soft Zoom','Slow Flip','Curtain'],
       rvElems:['Sparkle','Crown','Heart','Popper','Diya'], capAnims:['Fade','Rise','Zoom','Type','Bounce','Slide L','Slide R','Flip','Spin','Blur'], phonePlaceholder:'10-digit mobile', schedRecPlaceholder:'Recipient name / note (optional)', valErrPrefix:'⚠️ Please fill in valid details before submitting: ', valErrTo:'Receiver Name', valErrToPhone:'Valid Receiver Mobile (10 digits starting 6-9)', valErrFrom:'Sender Name', valErrFromPhone:'Valid Sender Mobile (10 digits starting 6-9)', valErrToast:'⚠️ Fill valid names & mobile numbers!'
@@ -3003,7 +3006,7 @@ try {
       objAnims:['স্থির','পালস','ভাসা','ঘোরা','গ্লো'],
       fxList:['গোল্ড ডাস্ট','তারা','পাপড়ি','কনফেটি','জোনাকি','বোকেহ','তুষার','সূর্যকিরণ','হৃদয়','হীরা'],
       eqList:['পপ','জ্যাজ','ক্লাসিক','বেস','ভোকাল'],
-      vizList:['প্লাজমা','সাইবার','অরবিটাল','ম্যাট্রিক্স','লেজার'],
+      vizList:['অরোরা','হ্যালো','পদ্ম','ঝিলিক','স্পন্দন'],
       rvStyles:['গ্লাস','গোল্ড','নিয়ন','আইভরি','ভেলভেট'],
       rvAnims:['ফেড','রাইজ','জুম','ফ্লিপ','কার্টেন'],
       rvElems:['তারা','মুকুট','হৃদয়','পার্টি','প্রদীপ'], capAnims:['ফেড','রাইজ','জুম','টাইপ','বাউন্স','স্লাইড L','স্লাইড R','ফ্লিপ','স্পিন','ব্লার'], phonePlaceholder:'১০ সংখ্যার মোবাইল', schedRecPlaceholder:'প্রাপকের নাম / নোট (ঐচ্ছিক)', valErrPrefix:'⚠️ সাবমিট করার আগে এই সঠিক তথ্যগুলো পূরণ করুন: ', valErrTo:'প্রাপকের নাম', valErrToPhone:'সঠিক প্রাপকের মোবাইল (6-9 দিয়ে শুরু ১০ সংখ্যা)', valErrFrom:'প্রেরকের নাম', valErrFromPhone:'সঠিক প্রেরকের মোবাইল (6-9 দিয়ে শুরু ১০ সংখ্যা)', valErrToast:'⚠️ সঠিক নাম ও মোবাইল নাম্বার দিন!'
@@ -3054,7 +3057,7 @@ try {
       objAnims:['स्थिर','पल्स','फ्लोट','स्पिन','ग्लो'],
       fxList:['गोल्ड डस्ट','तारा','पंखुड़ी','कॉनफ़ेटी','जुगनू','बोकेह','बर्फ़','सूर्य किरण','दिल','हीरा'],
       eqList:['पॉप','जैज़','क्लासिक','बेस','वोकल'],
-      vizList:['प्लाज़्मा','साइबर','ऑर्बिटल','मैट्रिक्स','लेज़र'],
+      vizList:['ऑरोरा','हेलो','कमल','झिलमिल','धड़कन'],
       rvStyles:['ग्लास','गोल्ड','नियॉन','आइवरी','वेलवेट'],
       rvAnims:['फ़ेड','राइज़','ज़ूम','फ़्लिप','कर्टेन'],
       rvElems:['तारा','ताज','दिल','पार्टी','दिया'], capAnims:['फ़ेड','राइज़','ज़ूम','टाइप','बाउंस','स्लाइड L','स्लाइड R','फ़्लिप','स्पिन','ब्लर'], phonePlaceholder:'10 अंकों का मोबाइल', schedRecPlaceholder:'नाम / नोट (वैकल्पिक)', valErrPrefix:'⚠️ सबमिट करने से पहले ये सही जानकारी भरें: ', valErrTo:'प्राप्तकर्ता का नाम', valErrToPhone:'सही प्राप्तकर्ता मोबाइल (6-9 से शुरू 10 अंक)', valErrFrom:'भेजने वाले का नाम', valErrFromPhone:'सही भेजने वाले का मोबाइल (6-9 से शुरू 10 अंक)', valErrToast:'⚠️ सही नाम व मोबाइल नंबर भरें!'
@@ -4636,7 +4639,7 @@ try {
       b.textContent = fObj.label;
       b.style.fontFamily = fObj.css;
       if (fObj.italic) b.style.fontStyle = 'italic';
-      b.addEventListener('click', () => { state.capFontIdx = idx; state.captionOn = true; renderCard(false); renderControls(); });
+      b.addEventListener('click', () => { state.capFontIdx = idx; state.captionOn = true; state.selectedObj = 'caption'; renderCard(false); renderControls(); });
       cfGrid.appendChild(b);
     });
     const fGrid = $('fontGrid'); fGrid.innerHTML = '';
@@ -4714,7 +4717,7 @@ try {
     $('photoCoverPreview').style.display = (state.coverDataUrl && state.mediaType === 'photo') ? 'flex' : 'none';
     if (state.coverDataUrl && state.mediaType === 'photo') $('photoCoverThumbImg').src = state.coverDataUrl;
 
-    buildChips('logoAnimGrid', OBJ_ANIM_IDS, d.objAnims, state.logoAnim, id => { state.logoAnim = id; state.logoOn = true; renderCard(); renderControls(); });
+    buildChips('logoAnimGrid', OBJ_ANIM_IDS, d.objAnims, state.logoAnim, id => { state.logoAnim = id; state.logoOn = true; state.selectedObj = 'logo'; renderCard(); renderControls(); });
     $('rngLogoSize').value = state.logoSize; $('valLogoSize').textContent = state.logoSize + 'px';
 
     buildChips('fxGrid', FX_IDS, d.fxList, state.fx, id => { state.fx = id; state.fxOn = true; initParticles(); renderCard(false); renderControls(); });
@@ -4724,7 +4727,7 @@ try {
     buildChips('stickerGrid', STICKERS_10, STICKERS_10, state.stickerGlyph, g => {
       state.stickerGlyph = g; state.stickersOn = true; state.selectedObj = 'sticker'; renderCard(); renderControls();
     }, 'stk-emo');
-    buildChips('stkAnimGrid', OBJ_ANIM_IDS, d.objAnims, state.stickerAnim, id => { state.stickerAnim = id; state.stickersOn = true; renderCard(); renderControls(); });
+    buildChips('stkAnimGrid', OBJ_ANIM_IDS, d.objAnims, state.stickerAnim, id => { state.stickerAnim = id; state.stickersOn = true; state.selectedObj = 'sticker'; renderCard(); renderControls(); });
     $('rngStkSize').value = state.stickerSize; $('valStkSize').textContent = state.stickerSize + 'px';
 
     document.querySelectorAll('#audioModeGrid .chip').forEach(c => c.classList.toggle('active', c.dataset.amode === state.audioMode));
@@ -4743,7 +4746,7 @@ try {
       applyEqGains(); renderControls();
     });
     renderEqBandSliders();
-    buildChips('vizGrid', VIZ_IDS, d.vizList, state.vizStyle, id => { state.vizStyle = id; state.vizOn = true; renderCard(); renderControls(); });
+    buildChips('vizGrid', VIZ_IDS, d.vizList, state.vizStyle, id => { state.vizStyle = id; state.vizOn = true; state.selectedObj = 'viz'; renderCard(); renderControls(); });
 
     buildChips('revealDesignGrid', RV_DESIGN_IDS, d.rvDesigns || ['Palace','Sunburst','Film','Aurora','Jewel','Scroll','Cyber','Petal','Magazine','Badge'], state.revealDesign, id => { state.revealDesign = id; state.revealOn = true; state.revealVisible = true; renderCard(false); renderControls(); });
     buildChips('revealStyleGrid', RV_STYLE_IDS, d.rvStyles, state.revealStyle, id => { state.revealStyle = id; state.revealOn = true; state.revealVisible = true; renderCard(false); renderControls(); });
@@ -4958,99 +4961,199 @@ try {
     const n = 28, barW = w / n;
     const { bands, level } = getRealVizBands(n);
     const glowAmt = level > 0 ? Math.min(18, 8 + level * 14) : 4;
+    const pTime = (t || 0) * 0.0022;
+    const goldGrad = vizCtx.createLinearGradient(0, 0, w, 0);
+    goldGrad.addColorStop(0, '#fde047');
+    goldGrad.addColorStop(0.5, '#fb7185');
+    goldGrad.addColorStop(1, '#c084fc');
     if (state.vizStyle === 'bars') {
-      vizCtx.shadowColor = '#00f5ff';
-      vizCtx.shadowBlur = glowAmt;
-      for (let i = 0; i < n; i++) {
-        const b = bands[i];
-        const amp = Math.max(2.5, b * (h * 0.45));
-        const x = i * barW + barW * 0.2, bw = Math.max(3.5, barW * 0.6);
-        const r = Math.min(bw / 2, amp);
-        vizCtx.fillStyle = grad;
+      /* 1. AURORA: Flowing luxury silk ribbons with twinkling starlight crests */
+      const ribbons = [
+        { col: 'rgba(253,224,71,0.88)', glow: '#fde047', lw: 2.6, phase: 0.0, scale: 0.44 },
+        { col: 'rgba(251,113,133,0.92)', glow: '#fb7185', lw: 3.2, phase: 1.7, scale: 0.48 },
+        { col: 'rgba(56,189,248,0.85)', glow: '#38bdf8', lw: 2.2, phase: 3.3, scale: 0.36 }
+      ];
+      ribbons.forEach(rb => {
+        vizCtx.save();
+        vizCtx.strokeStyle = rb.col;
+        vizCtx.shadowColor = rb.glow;
+        vizCtx.shadowBlur = level > 0 ? 16 : 6;
+        vizCtx.lineWidth = rb.lw;
         vizCtx.beginPath();
-        if (vizCtx.roundRect) vizCtx.roundRect(x, h / 2 - amp, bw, amp * 2, r);
-        else vizCtx.rect(x, h / 2 - amp, bw, amp * 2);
-        vizCtx.fill();
-        if (b > 0.03) {
-          vizCtx.fillStyle = '#ffffff';
-          vizCtx.fillRect(x, h / 2 - amp - 3.5, bw, 2.2);
-          vizCtx.fillRect(x, h / 2 + amp + 1.3, bw, 2.2);
-        }
-      }
-    } else if (state.vizStyle === 'wave') {
-      [
-        { col: '#00f5ff', lw: 2.2, alpha: 0.72, dir: 1 },
-        { col: '#c084fc', lw: 3.4, alpha: 0.98, dir: -1 },
-        { col: '#ff2e93', lw: 2.2, alpha: 0.78, dir: 1 }
-      ].forEach((cfg, li) => {
-        vizCtx.strokeStyle = cfg.col;
-        vizCtx.lineWidth = cfg.lw;
-        vizCtx.shadowColor = cfg.col;
-        vizCtx.shadowBlur = glowAmt;
-        vizCtx.globalAlpha = level > 0 ? cfg.alpha : 0.45;
-        vizCtx.beginPath();
+        const pts = [];
         for (let x = 0; x <= w; x += 4) {
-          const bi = Math.min(n - 1, Math.floor((x / w) * n));
-          const env = Math.sin((x / w) * Math.PI);
-          const sign = ((bi + li) % 2 === 0 ? cfg.dir : -cfg.dir);
-          const y = h / 2 + sign * bands[bi] * env * (h * 0.46);
+          const u = x / w;
+          const env = Math.sin(u * Math.PI);
+          const bi = Math.min(n - 1, Math.floor(u * n));
+          const wave = Math.sin(u * 9.5 + (level > 0 ? pTime * 2.2 : 0) + rb.phase);
+          const amp = (level > 0 ? (0.14 + bands[bi] * 0.86) : 0.08) * env * (h * rb.scale);
+          const y = h / 2 + wave * amp;
+          pts.push([x, y, env, bands[bi]]);
           if (x === 0) vizCtx.moveTo(x, y); else vizCtx.lineTo(x, y);
         }
         vizCtx.stroke();
+        // Soft filled silk glow under ribbon
+        vizCtx.lineTo(w, h / 2);
+        vizCtx.lineTo(0, h / 2);
+        vizCtx.closePath();
+        vizCtx.globalAlpha = level > 0 ? 0.16 : 0.06;
+        vizCtx.fillStyle = rb.glow;
+        vizCtx.fill();
+        vizCtx.globalAlpha = 1;
+        // Twinkling diamond sparkles along crests
+        for (let i = 3; i < pts.length - 3; i += 9) {
+          if (level > 0 && pts[i][3] > 0.22) {
+            const [sx, sy] = pts[i];
+            const sz = 2.2 + pts[i][3] * 2.6;
+            vizCtx.fillStyle = '#ffffff';
+            vizCtx.beginPath();
+            vizCtx.moveTo(sx, sy - sz); vizCtx.lineTo(sx + sz * 0.6, sy);
+            vizCtx.lineTo(sx, sy + sz); vizCtx.lineTo(sx - sz * 0.6, sy);
+            vizCtx.closePath(); vizCtx.fill();
+          }
+        }
+        vizCtx.restore();
       });
-    } else if (state.vizStyle === 'ring') {
-      const cx = w / 2, cy = h / 2, baseR = Math.min(h * 0.34, 52);
-      const pulse = level * (baseR * 0.85);
-      vizCtx.shadowColor = '#c084fc';
-      vizCtx.shadowBlur = glowAmt + 4;
-      vizCtx.strokeStyle = grad; vizCtx.lineWidth = 3.2;
-      vizCtx.beginPath(); vizCtx.arc(cx, cy, baseR * 0.72 + pulse * 0.42, 0, Math.PI * 2); vizCtx.stroke();
-      vizCtx.shadowColor = '#00f5ff';
-      vizCtx.setLineDash([7, 5]); vizCtx.lineWidth = 2.0;
-      const rot = level > 0 ? (t * 0.0018) : 0;
-      vizCtx.beginPath(); vizCtx.arc(cx, cy, baseR + pulse, rot, rot + Math.PI * 1.65); vizCtx.stroke();
-      vizCtx.setLineDash([]);
-      for (let i = 1; i <= 10; i++) {
-        const dx = cx + i * (w * 0.044);
-        const lh = Math.max(3.5, bands[Math.min(n - 1, i * 2)] * (h * 0.46));
-        vizCtx.fillStyle = i % 2 === 0 ? '#00f5ff' : '#ff2e93';
-        vizCtx.shadowColor = vizCtx.fillStyle;
-        vizCtx.fillRect(dx - 1.5, cy - lh / 2, 3.2, lh);
-        vizCtx.fillRect(cx - i * (w * 0.044) - 1.5, cy - lh / 2, 3.2, lh);
+    } else if (state.vizStyle === 'wave') {
+      /* 2. HALO: Golden luxury crescent arcs orbiting a glowing pearl pulse */
+      const cx = w / 2, cy = h / 2;
+      const baseR = Math.min(w * 0.22, h * 0.42);
+      const pulse = level * (baseR * 0.55);
+      vizCtx.save();
+      // Soft radial core glow
+      const rad = vizCtx.createRadialGradient(cx, cy, 1, cx, cy, baseR * 0.9 + pulse);
+      rad.addColorStop(0, 'rgba(255,251,235,' + (0.28 + level * 0.45) + ')');
+      rad.addColorStop(0.55, 'rgba(251,113,133,' + (0.12 + level * 0.22) + ')');
+      rad.addColorStop(1, 'rgba(251,113,133,0)');
+      vizCtx.fillStyle = rad;
+      vizCtx.beginPath(); vizCtx.arc(cx, cy, baseR * 0.9 + pulse, 0, Math.PI * 2); vizCtx.fill();
+      // 3 ornate orbiting arcs
+      [
+        { r: baseR * 0.72 + pulse * 0.45, col: '#fde047', lw: 2.8, span: 1.35, off: level > 0 ? pTime * 0.9 : 0.2 },
+        { r: baseR * 1.0 + pulse * 0.75, col: '#fb7185', lw: 2.2, span: 1.15, off: level > 0 ? -pTime * 1.2 + 2.1 : 2.2 },
+        { r: baseR * 1.26 + pulse * 0.95, col: '#c084fc', lw: 1.7, span: 0.9, off: level > 0 ? pTime * 0.7 + 4.1 : 4.2 }
+      ].forEach(arc => {
+        vizCtx.strokeStyle = arc.col;
+        vizCtx.shadowColor = arc.col;
+        vizCtx.shadowBlur = level > 0 ? 15 : 6;
+        vizCtx.lineWidth = arc.lw;
+        vizCtx.beginPath(); vizCtx.arc(cx, cy, Math.max(4, arc.r), arc.off, arc.off + Math.PI * arc.span); vizCtx.stroke();
+        vizCtx.beginPath(); vizCtx.arc(cx, cy, Math.max(4, arc.r), arc.off + Math.PI, arc.off + Math.PI + Math.PI * (arc.span * 0.55)); vizCtx.stroke();
+      });
+      // Floating stardust pearls on sides
+      for (let i = 1; i <= 6; i++) {
+        const b = bands[Math.min(n - 1, i * 3)];
+        const dx = baseR * 1.45 + i * (w * 0.048);
+        if (dx < w * 0.48) {
+          const dy = Math.sin(i * 1.1 + (level > 0 ? pTime : 0)) * (h * 0.24 * (0.3 + b));
+          const pr = 1.8 + b * 3.0;
+          vizCtx.fillStyle = i % 2 === 0 ? '#fde047' : '#ffffff';
+          vizCtx.shadowColor = vizCtx.fillStyle;
+          vizCtx.shadowBlur = 10;
+          vizCtx.beginPath(); vizCtx.arc(cx + dx, cy + dy, pr, 0, Math.PI * 2); vizCtx.fill();
+          vizCtx.beginPath(); vizCtx.arc(cx - dx, cy - dy, pr, 0, Math.PI * 2); vizCtx.fill();
+        }
       }
+      vizCtx.restore();
+    } else if (state.vizStyle === 'ring') {
+      /* 3. LOTUS: Blooming luxury mandala petals radiating smoothly to the beat */
+      const cx = w / 2, cy = h / 2;
+      const petals = 12;
+      const maxR = Math.min(w * 0.26, h * 0.46);
+      const rot = level > 0 ? pTime * 0.35 : 0;
+      vizCtx.save();
+      vizCtx.translate(cx, cy);
+      vizCtx.rotate(rot);
+      for (let i = 0; i < petals; i++) {
+        const ang = (i / petals) * Math.PI * 2;
+        const b = bands[Math.floor((i / petals) * n)];
+        const len = maxR * (0.48 + (level > 0 ? b * 0.68 : 0.05));
+        const wid = maxR * 0.22;
+        vizCtx.save();
+        vizCtx.rotate(ang);
+        const pCol = i % 3 === 0 ? '#fde047' : (i % 3 === 1 ? '#fb7185' : '#c084fc');
+        vizCtx.strokeStyle = pCol;
+        vizCtx.fillStyle = i % 3 === 0 ? 'rgba(253,224,71,0.16)' : (i % 3 === 1 ? 'rgba(251,113,133,0.18)' : 'rgba(192,132,252,0.16)');
+        vizCtx.shadowColor = pCol;
+        vizCtx.shadowBlur = level > 0 ? 14 : 5;
+        vizCtx.lineWidth = 1.8;
+        vizCtx.beginPath();
+        vizCtx.moveTo(0, 0);
+        vizCtx.quadraticCurveTo(wid, -len * 0.55, 0, -len);
+        vizCtx.quadraticCurveTo(-wid, -len * 0.55, 0, 0);
+        vizCtx.closePath();
+        vizCtx.fill();
+        vizCtx.stroke();
+        vizCtx.restore();
+      }
+      // Glowing pearl center
+      vizCtx.fillStyle = '#fffbeb';
+      vizCtx.shadowColor = '#fde047';
+      vizCtx.shadowBlur = level > 0 ? 18 : 8;
+      vizCtx.beginPath(); vizCtx.arc(0, 0, Math.max(4, maxR * (0.16 + level * 0.14)), 0, Math.PI * 2); vizCtx.fill();
+      vizCtx.restore();
     } else if (state.vizStyle === 'dots') {
-      const rows = Math.max(5, Math.min(8, Math.round(h / 18)));
-      for (let i = 0; i < n; i++) {
-        const lit = level === 0 ? 0 : Math.min(rows, Math.round(bands[i] * rows));
-        const x = i * barW + barW / 2;
-        for (let r = 0; r < rows; r++) {
-          const y = h - 5 - r * ((h - 10) / rows);
-          const col = r === rows - 1 ? '#ff2e93' : (r >= 2 ? '#c084fc' : '#00f5ff');
-          vizCtx.globalAlpha = r < lit ? 1 : 0.16;
+      /* 4. SPARKLE: Golden fairy-light diamond garland strands with soft bokeh */
+      const cols = 18;
+      const stepX = w / cols;
+      vizCtx.save();
+      for (let i = 0; i < cols; i++) {
+        const b = bands[Math.min(n - 1, Math.floor((i / cols) * n))];
+        const cx = i * stepX + stepX / 2;
+        const maxStars = 5;
+        const lit = level === 0 ? 1 : Math.max(1, Math.min(maxStars, Math.round(b * maxStars) + 1));
+        for (let r = 0; r < lit; r++) {
+          const frac = (r + 0.5) / maxStars;
+          const cy = h - 6 - frac * (h - 14);
+          const col = r >= 3 ? '#fffbeb' : (r === 2 ? '#fde047' : '#fb7185');
+          const sz = (r === lit - 1 ? 4.4 : 2.8) + (level > 0 ? b * 1.8 : 0);
           vizCtx.fillStyle = col;
           vizCtx.shadowColor = col;
-          vizCtx.shadowBlur = r < lit ? glowAmt : 0;
-          vizCtx.beginPath(); vizCtx.arc(x, y, r < lit ? 3.2 : 2.3, 0, Math.PI * 2); vizCtx.fill();
+          vizCtx.shadowBlur = level > 0 ? 14 : 6;
+          vizCtx.globalAlpha = r === lit - 1 ? 1 : 0.72;
+          // 4-point diamond star
+          vizCtx.beginPath();
+          vizCtx.moveTo(cx, cy - sz);
+          vizCtx.lineTo(cx + sz * 0.52, cy);
+          vizCtx.lineTo(cx, cy + sz);
+          vizCtx.lineTo(cx - sz * 0.52, cy);
+          vizCtx.closePath();
+          vizCtx.fill();
         }
       }
+      vizCtx.restore();
     } else if (state.vizStyle === 'mirror') {
-      vizCtx.shadowColor = '#c084fc';
-      vizCtx.shadowBlur = glowAmt;
-      vizCtx.strokeStyle = grad; vizCtx.lineWidth = 2.6;
+      /* 5. PULSE: Symmetrical champagne-gold & rose diamond heartbeat ribbon */
+      vizCtx.save();
+      vizCtx.strokeStyle = goldGrad;
+      vizCtx.shadowColor = '#fb7185';
+      vizCtx.shadowBlur = level > 0 ? 14 : 5;
+      vizCtx.lineWidth = 2.0;
       vizCtx.beginPath(); vizCtx.moveTo(0, h / 2); vizCtx.lineTo(w, h / 2); vizCtx.stroke();
-      for (let i = 0; i < n; i++) {
-        const amp = Math.max(1.5, bands[i] * (h * 0.46));
-        const x = i * barW + barW / 2;
-        const col = i % 2 === 0 ? '#00f5ff' : '#ff2e93';
-        vizCtx.fillStyle = col;
+      const count = 24, step = w / count;
+      for (let i = 0; i < count; i++) {
+        const u = i / (count - 1);
+        const env = Math.sin(u * Math.PI);
+        const bi = Math.min(n - 1, Math.floor(Math.abs(u - 0.5) * 2 * (n - 1)));
+        const b = bands[bi];
+        const amp = Math.max(2, b * env * (h * 0.46));
+        const cx = i * step + step / 2;
+        const col = i % 2 === 0 ? '#fde047' : '#fb7185';
+        vizCtx.strokeStyle = col;
         vizCtx.shadowColor = col;
-        vizCtx.fillRect(x - 2, h / 2 - amp, 4, amp * 2);
-        if (bands[i] > 0.04) {
-          vizCtx.fillStyle = '#ffffff';
-          vizCtx.fillRect(x - 1.5, h / 2 - amp - 2.5, 3, 2);
-          vizCtx.fillRect(x - 1.5, h / 2 + amp + 0.5, 3, 2);
-        }
+        vizCtx.lineWidth = 2.6;
+        vizCtx.beginPath(); vizCtx.moveTo(cx, h / 2 - amp); vizCtx.lineTo(cx, h / 2 + amp); vizCtx.stroke();
+        // Diamond pearl caps top & bottom
+        const cap = level > 0 ? (2.2 + b * 2.4) : 1.8;
+        vizCtx.fillStyle = '#fffbeb';
+        [h / 2 - amp, h / 2 + amp].forEach(cy => {
+          vizCtx.beginPath();
+          vizCtx.moveTo(cx, cy - cap); vizCtx.lineTo(cx + cap * 0.72, cy);
+          vizCtx.lineTo(cx, cy + cap); vizCtx.lineTo(cx - cap * 0.72, cy);
+          vizCtx.closePath(); vizCtx.fill();
+        });
       }
+      vizCtx.restore();
     }
     vizCtx.restore();
   }
@@ -5158,6 +5261,14 @@ try {
   ].forEach(([id, key]) => {
     $(id).addEventListener('change', e => {
       state[key] = e.target.checked;
+      if (e.target.checked) {
+        if (key === 'captionOn') state.selectedObj = 'caption';
+        else if (key === 'logoOn') state.selectedObj = 'logo';
+        else if (key === 'stickersOn') state.selectedObj = 'sticker';
+        else if (key === 'vizOn') state.selectedObj = 'viz';
+      } else {
+        if ((key === 'captionOn' && state.selectedObj === 'caption') || (key === 'logoOn' && state.selectedObj === 'logo') || (key === 'stickersOn' && state.selectedObj === 'sticker') || (key === 'vizOn' && state.selectedObj === 'viz')) state.selectedObj = null;
+      }
       if (key === 'fxOn') initParticles();
       if (key === 'audioOn') syncAudio();
       if (key === 'tunesOn') syncTunes();
@@ -5225,7 +5336,7 @@ try {
     });
   });
 
-  $('inpCaption').addEventListener('input', e => { state.caption = e.target.value; state.captionOn = true; renderCard(false); setModUI('chkCaption','stCaption',true); });
+  $('inpCaption').addEventListener('input', e => { state.caption = e.target.value; state.captionOn = true; state.selectedObj = (e.target.value || '').trim() ? 'caption' : null; renderCard(false); setModUI('chkCaption','stCaption',true); });
   document.querySelectorAll('.cap-bg-swatch').forEach(sw => sw.addEventListener('click', () => { state.capBgColor = sw.dataset.cbgcol; state.capBgOn = true; renderCard(false); renderControls(); }));
   $('rngCapBgPad').addEventListener('input', e => { state.capBgPad = Number(e.target.value); state.capBgOn = true; $('valCapBgPad').textContent = state.capBgPad + 'px'; renderCard(false); setModUI('chkCapBg','stCapBg',true); });
   $('rngCapBgInt').addEventListener('input', e => { state.capBgInt = Number(e.target.value); state.capBgOn = true; $('valCapBgInt').textContent = state.capBgInt + '%'; renderCard(false); setModUI('chkCapBg','stCapBg',true); });
@@ -6015,21 +6126,50 @@ try {
   let _lastSavedCardSig = '';
   let _savingCardPromise = null;
 
-  async function uploadToCloudinary(fileOrBlob, filename) {
-    if (!fileOrBlob) return null;
-    try {
-      const fd = new FormData();
-      if (fileOrBlob instanceof File) fd.append('file', fileOrBlob);
-      else fd.append('file', fileOrBlob, filename || 'upload.webm');
-      fd.append('upload_preset', CLD_PRESET);
-      const res = await fetch(`https://api.cloudinary.com/v1_1/${CLD_CLOUD}/auto/upload`, {
-        method: 'POST',
-        body: fd
-      });
-      if (!res.ok) return null;
-      const data = await res.json();
-      return (data && data.secure_url) ? data.secure_url : null;
-    } catch (_) { return null; }
+  function _setWaitProgressText(pct) {
+    const base = state.lang === 'bn' ? 'দয়া করে অপেক্ষা করুন...' : (state.lang === 'hi' ? 'कृपया प्रतीक्षा करें...' : 'Please wait...');
+    const wt = $('shareWaitText');
+    if (wt && $('shareWaitRow') && $('shareWaitRow').classList.contains('visible')) {
+      wt.textContent = (typeof pct === 'number' && pct > 0 && pct < 100) ? (base + ' ' + pct + '%') : base;
+    }
+  }
+
+  function uploadToCloudinary(fileOrBlob, filename, onProgress) {
+    if (!fileOrBlob) return Promise.resolve(null);
+    return new Promise(resolve => {
+      try {
+        const mime = (fileOrBlob.type || '').toLowerCase();
+        const isImg = mime.startsWith('image/') || /\.(jpe?g|png|webp|gif)$/i.test(filename || fileOrBlob.name || '');
+        const isVidOrAud = mime.startsWith('video/') || mime.startsWith('audio/') || /\.(mp4|mov|webm|mkv|m4v|mp3|wav|m4a|ogg|aac)$/i.test(filename || fileOrBlob.name || '');
+        const resType = isImg ? 'image' : (isVidOrAud ? 'video' : 'auto');
+        const fd = new FormData();
+        if (fileOrBlob instanceof File) fd.append('file', fileOrBlob);
+        else fd.append('file', fileOrBlob, filename || 'upload.webm');
+        fd.append('upload_preset', CLD_PRESET);
+        const xhr = new XMLHttpRequest();
+        xhr.open('POST', `https://api.cloudinary.com/v1_1/${CLD_CLOUD}/${resType}/upload`, true);
+        xhr.timeout = 90000;
+        xhr.upload.onprogress = ev => {
+          if (ev.lengthComputable && ev.total > 0) {
+            const pct = Math.min(99, Math.round((ev.loaded / ev.total) * 100));
+            if (onProgress) onProgress(pct);
+          }
+        };
+        xhr.onload = () => {
+          if (xhr.status >= 200 && xhr.status < 300) {
+            try {
+              const data = JSON.parse(xhr.responseText);
+              resolve((data && data.secure_url) ? data.secure_url : null);
+              return;
+            } catch (_) {}
+          }
+          resolve(null);
+        };
+        xhr.onerror = () => resolve(null);
+        xhr.ontimeout = () => resolve(null);
+        xhr.send(fd);
+      } catch (_) { resolve(null); }
+    });
   }
 
   function dataUrlToBlob(dataUrl) {
@@ -6100,11 +6240,19 @@ try {
   function startBgMediaUpload(file) {
     if (!file || !window.location.href.startsWith('http')) return;
     window._cldMediaUrl = null;
+    window._mediaUploadPct = 0;
     const isPhoto = file.type && file.type.startsWith('image/');
-    const upPromise = isPhoto ? compressPhotoForUpload(file).then(f2 => uploadToCloudinary(f2, 'photo.jpg')) : uploadToCloudinary(file);
+    const onProg = pct => {
+      if (window._rawMediaFile === file) {
+        window._mediaUploadPct = pct;
+        _setWaitProgressText(pct);
+      }
+    };
+    const upPromise = isPhoto ? compressPhotoForUpload(file).then(f2 => uploadToCloudinary(f2, 'photo.jpg', onProg)) : uploadToCloudinary(file, undefined, onProg);
     window._mediaUploadPromise = upPromise.then(u => {
       if (u && window._rawMediaFile === file) {
         window._cldMediaUrl = u;
+        window._mediaUploadPct = 100;
         const pUrl = buildExpectedPosterUrl(u, isPhoto ? 'photo' : 'video', window._cldCoverUrl);
         if (pUrl) prewarmPosterImage(pUrl, 6000);
       }
@@ -6286,6 +6434,7 @@ try {
     $('shareModal').classList.add('visible');
     const input = $('shareLinkInput');
     setShareBtnsBusy(true);
+    if (window._mediaUploadPromise && window._mediaUploadPct > 0 && window._mediaUploadPct < 100) _setWaitProgressText(window._mediaUploadPct);
     input.value = state.lang === 'bn' ? 'লোড হচ্ছে...' : (state.lang === 'hi' ? 'लोड हो रहा है...' : 'Loading...');
     const savedUrl = await saveCardToD1();
     if (!savedUrl) {
