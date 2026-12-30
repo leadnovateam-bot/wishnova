@@ -342,73 +342,103 @@
   .viz-box.locked { cursor: default; border-color: transparent !important; background: transparent !important; pointer-events: none; }
   .viz-box.locked .box-del, .viz-box.locked .box-resize { display: none !important; }
 
-  /* ===== v18: STUDIO EDGE-TO-EDGE 9-BAND EQ (MAX SLIDER TRAVEL) ===== */
+  /* ===== v19: COMPACT FUTURISTIC 9-BAND EQ + BASS/MID/TREBLE + LIVE GRAPHIC ===== */
+  .eq-rack {
+    margin-top: 8px; padding: 6px 5px 5px; border-radius: 14px;
+    background: linear-gradient(180deg, rgba(12,16,30,0.92) 0%, rgba(6,8,16,0.96) 100%);
+    border: 1px solid rgba(34,211,238,0.34);
+    box-shadow: inset 0 0 20px rgba(34,211,238,0.08), 0 4px 16px rgba(0,0,0,0.45);
+    position: relative; overflow: hidden;
+  }
+  .eq-live-canvas {
+    position: absolute; left: 4px; right: 4px; top: 18px; height: 96px;
+    width: calc(100% - 8px); pointer-events: none; z-index: 0; opacity: 0.72;
+  }
   .eq-bands-wrap {
-    position: relative;
+    position: relative; z-index: 1;
     display: grid; grid-template-columns: repeat(9, minmax(0, 1fr));
-    gap: 1px; margin-top: 8px; padding: 5px 4px 4px;
-    border-radius: 14px;
-    background: linear-gradient(180deg, rgba(16,18,32,0.88) 0%, rgba(8,10,18,0.94) 100%);
-    border: 1px solid rgba(250,204,21,0.28);
-    box-shadow: inset 0 1px 14px rgba(34,211,238,0.08), 0 4px 16px rgba(0,0,0,0.42);
+    gap: 1px; margin-top: 0; padding: 0;
+    background: transparent; border: none; box-shadow: none;
   }
   .eq-bands-wrap::before {
-    content: ""; position: absolute; left: 6px; right: 6px; top: 50%;
-    border-top: 1px dashed rgba(250,204,21,0.48);
-    pointer-events: none; z-index: 0;
+    content: ""; position: absolute; left: 4px; right: 4px; top: 50%;
+    border-top: 1px dashed rgba(250,204,21,0.42);
+    pointer-events: none; z-index: 0; transform: translateY(-2px);
   }
   .eq-bands-wrap::after {
-    content: "0 dB"; position: absolute; right: 6px; top: calc(50% - 12px);
-    font-size: 7.5px; font-weight: 800; letter-spacing: 0.4px;
-    color: rgba(250,204,21,0.8); pointer-events: none; z-index: 0;
-    background: rgba(8,10,18,0.65); padding: 0 3px; border-radius: 3px;
+    content: "0 dB"; position: absolute; right: 4px; top: calc(50% - 12px);
+    font-size: 7px; font-weight: 800; letter-spacing: 0.3px;
+    color: rgba(250,204,21,0.82); pointer-events: none; z-index: 0;
   }
   .eq-band-col {
     position: relative; z-index: 1;
-    display: flex; flex-direction: column; align-items: center; gap: 2px;
+    display: flex; flex-direction: column; align-items: center; gap: 1px;
   }
   .eq-band-val {
     font-size: 8.5px; font-weight: 800; color: #fde047; line-height: 1.05;
     font-variant-numeric: tabular-nums;
-    text-shadow: 0 0 6px rgba(250,204,21,0.45);
+    text-shadow: 0 0 6px rgba(250,204,21,0.5);
   }
   .eq-band-slider-wrap {
-    width: 100%; height: 186px; display: flex; align-items: center; justify-content: center;
+    width: 100%; height: 98px; display: flex; align-items: center; justify-content: center;
     position: relative; overflow: visible;
   }
   .eq-band-slider {
     -webkit-appearance: none; appearance: none;
-    width: 182px; height: 22px; margin: 0; background: transparent;
+    width: 94px; height: 22px; margin: 0; background: transparent;
     transform: rotate(-90deg); transform-origin: center;
-    cursor: pointer; touch-action: none;
-    flex-shrink: 0;
+    cursor: pointer; touch-action: none; flex-shrink: 0;
   }
-  .eq-band-slider::-webkit-slider-runnable-track {
-    height: 7px; border-radius: 999px;
-    background: linear-gradient(90deg, rgba(244,63,94,0.6) 0%, rgba(34,211,238,0.55) 50%, rgba(250,204,21,0.8) 100%);
-    box-shadow: inset 0 1px 2px rgba(0,0,0,0.65), 0 0 6px rgba(34,211,238,0.22);
+  .eq-band-slider.zone-bass::-webkit-slider-runnable-track {
+    height: 6px; border-radius: 999px;
+    background: linear-gradient(90deg, rgba(244,63,94,0.28) 0%, rgba(251,113,133,0.92) 100%);
+    box-shadow: 0 0 8px rgba(251,113,133,0.35);
+  }
+  .eq-band-slider.zone-mid::-webkit-slider-runnable-track {
+    height: 6px; border-radius: 999px;
+    background: linear-gradient(90deg, rgba(6,182,212,0.28) 0%, rgba(34,211,238,0.95) 100%);
+    box-shadow: 0 0 8px rgba(34,211,238,0.35);
+  }
+  .eq-band-slider.zone-treble::-webkit-slider-runnable-track {
+    height: 6px; border-radius: 999px;
+    background: linear-gradient(90deg, rgba(168,85,247,0.28) 0%, rgba(192,132,252,0.95) 100%);
+    box-shadow: 0 0 8px rgba(192,132,252,0.35);
   }
   .eq-band-slider::-webkit-slider-thumb {
     -webkit-appearance: none; appearance: none;
-    width: 18px; height: 18px; margin-top: -5.5px; border-radius: 50%;
-    background: radial-gradient(circle at 35% 30%, #ffffff 0%, #fde047 38%, #06b6d4 100%);
-    border: 1.5px solid #fef9c3;
-    box-shadow: 0 0 10px rgba(250,204,21,0.75), 0 2px 5px rgba(0,0,0,0.6);
+    width: 14px; height: 14px; margin-top: -4px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #ffffff 0%, #e0f2fe 55%, #0284c7 100%);
+    border: 1.5px solid #ffffff;
+    box-shadow: 0 0 10px rgba(34,211,238,0.9), 0 1px 3px rgba(0,0,0,0.65);
   }
+  .eq-band-slider.zone-bass::-webkit-slider-thumb { box-shadow: 0 0 10px rgba(251,113,133,0.95), 0 1px 3px rgba(0,0,0,0.65); }
+  .eq-band-slider.zone-treble::-webkit-slider-thumb { box-shadow: 0 0 10px rgba(192,132,252,0.95), 0 1px 3px rgba(0,0,0,0.65); }
   .eq-band-slider::-moz-range-track {
-    height: 7px; border-radius: 999px;
-    background: linear-gradient(90deg, rgba(244,63,94,0.6) 0%, rgba(34,211,238,0.55) 50%, rgba(250,204,21,0.8) 100%);
-    box-shadow: inset 0 1px 2px rgba(0,0,0,0.65);
+    height: 6px; border-radius: 999px;
+    background: linear-gradient(90deg, rgba(251,113,133,0.75) 0%, rgba(34,211,238,0.85) 50%, rgba(192,132,252,0.85) 100%);
   }
   .eq-band-slider::-moz-range-thumb {
-    width: 18px; height: 18px; border-radius: 50%;
-    background: radial-gradient(circle at 35% 30%, #ffffff 0%, #fde047 38%, #06b6d4 100%);
-    border: 1.5px solid #fef9c3;
-    box-shadow: 0 0 10px rgba(250,204,21,0.75), 0 2px 5px rgba(0,0,0,0.6);
+    width: 14px; height: 14px; border-radius: 50%;
+    background: #ffffff; border: 1.5px solid #22d3ee;
+    box-shadow: 0 0 8px rgba(34,211,238,0.9);
   }
   .eq-band-lbl {
-    font-size: 8.5px; font-weight: 700; color: rgba(226,232,240,0.9); line-height: 1.05;
+    font-size: 8px; font-weight: 800; line-height: 1.05; letter-spacing: 0.1px;
   }
+  .eq-band-lbl.zone-bass { color: #fb7185; }
+  .eq-band-lbl.zone-mid { color: #22d3ee; }
+  .eq-band-lbl.zone-treble { color: #c084fc; }
+  .eq-zones-bar {
+    position: relative; z-index: 1;
+    display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 4px;
+    margin-top: 4px; padding-top: 3px;
+    border-top: 1px solid rgba(255,255,255,0.08);
+    font-size: 8px; font-weight: 800; letter-spacing: 0.6px; text-align: center;
+    text-transform: uppercase;
+  }
+  .eq-zones-bar .z-bass { color: #fb7185; text-shadow: 0 0 6px rgba(251,113,133,0.5); }
+  .eq-zones-bar .z-mid { color: #22d3ee; text-shadow: 0 0 6px rgba(34,211,238,0.5); }
+  .eq-zones-bar .z-treble { color: #c084fc; text-shadow: 0 0 6px rgba(192,132,252,0.5); }
   .phone-pick-wrap {
     display: flex; align-items: stretch; gap: 5px; width: 100%;
   }
@@ -1637,7 +1667,7 @@ try {
   <div class="curtain-from" id="curtainFrom"></div>
   <button type="button" class="curtain-play-btn" id="btnCurtainPlay"><span class="pi"></span><span id="curtainBtnText">Tap to Open</span></button>
   <div class="curtain-sub" id="curtainSub"></div>
-  <div style="position:absolute;right:10px;bottom:6px;font-size:11px;opacity:.5">v18</div>
+  <div style="position:absolute;right:10px;bottom:6px;font-size:11px;opacity:.5">v19</div>
 </div>
 <script>
 (function () {
@@ -2517,7 +2547,7 @@ try {
           </div>
           <div class="mod-body"><div class="chip-grid-5" id="eqGrid"></div>
           <label style="display:flex;gap:8px;align-items:center;margin-top:8px"><span>Strength</span><input type="range" id="rngEqAmt" min="0" max="150" step="5" value="100" style="flex:1"><span id="valEqAmt">100%</span></label>
-          <div class="eq-bands-wrap" id="eqBandsGrid"></div></div>
+          <div class="eq-rack"><canvas class="eq-live-canvas" id="eqLiveCanvas" width="320" height="96"></canvas><div class="eq-bands-wrap" id="eqBandsGrid"></div><div class="eq-zones-bar"><span class="z-bass">● Bass</span><span class="z-mid">● Mid</span><span class="z-treble">● Treble</span></div></div></div>
         </div>
 
         <div class="mod-card" data-mod="audioViz">
@@ -4001,6 +4031,51 @@ try {
     applyEqGains();
     return eqInput;
   }
+  function drawEqLiveGraphic() {
+    const c = $('eqLiveCanvas');
+    if (!c) return;
+    const ctx = c.getContext('2d');
+    if (!ctx) return;
+    const w = c.width, h = c.height;
+    ctx.clearRect(0, 0, w, h);
+    const gains = getEqGainsArray();
+    const { bands, level } = (typeof getRealVizBands === 'function') ? getRealVizBands(9) : { bands: new Float32Array(9), level: 0 };
+    const step = w / 9;
+    for (let i = 0; i < 9; i++) {
+      const col = i < 3 ? '#fb7185' : (i < 6 ? '#22d3ee' : '#c084fc');
+      const liveH = level > 0 ? Math.max(4, bands[i] * h * 0.85) : 0;
+      if (liveH > 0) {
+        ctx.fillStyle = col;
+        ctx.globalAlpha = state.eqOn ? 0.24 : 0.1;
+        ctx.fillRect(i * step + step * 0.18, h - liveH, step * 0.64, liveH);
+      }
+    }
+    ctx.globalAlpha = state.eqOn ? 0.92 : 0.35;
+    const grad = ctx.createLinearGradient(0, 0, w, 0);
+    grad.addColorStop(0, '#fb7185');
+    grad.addColorStop(0.5, '#22d3ee');
+    grad.addColorStop(1, '#c084fc');
+    ctx.strokeStyle = grad;
+    ctx.shadowColor = '#22d3ee';
+    ctx.shadowBlur = state.eqOn ? 10 : 0;
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    for (let i = 0; i < 9; i++) {
+      const g = Math.max(-12, Math.min(12, Number(gains[i] || 0)));
+      const x = i * step + step / 2;
+      const y = h / 2 - (g / 12) * (h * 0.42);
+      if (i === 0) ctx.moveTo(x, y);
+      else {
+        const px = (i - 1) * step + step / 2;
+        const pg = Math.max(-12, Math.min(12, Number(gains[i - 1] || 0)));
+        const py = h / 2 - (pg / 12) * (h * 0.42);
+        const mx = (px + x) / 2;
+        ctx.bezierCurveTo(mx, py, mx, y, x, y);
+      }
+    }
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+  }
   function applyEqGains() {
     if (!eqBands.length) {
       if (audioCtx) ensureEqChain();
@@ -4016,6 +4091,7 @@ try {
       node.gain.setTargetAtTime(db, now, 0.035);
     });
     eqInput.gain.setTargetAtTime(Math.pow(10, -maxPos / 42), now, 0.035);
+    drawEqLiveGraphic();
   }
   function renderEqBandSliders() {
     const host = $('eqBandsGrid');
@@ -4033,7 +4109,7 @@ try {
         wrap.className = 'eq-band-slider-wrap';
         const inp = document.createElement('input');
         inp.type = 'range';
-        inp.className = 'eq-band-slider';
+        inp.className = 'eq-band-slider ' + (idx < 3 ? 'zone-bass' : (idx < 6 ? 'zone-mid' : 'zone-treble'));
         inp.id = 'eqBandInp' + idx;
         inp.min = '-12'; inp.max = '12'; inp.step = '1';
         inp.addEventListener('input', e => {
@@ -4049,10 +4125,11 @@ try {
           if (state.mediaType === 'video' && state.vAudioOn) connectMediaElToEq(mediaVid, 'video');
           if (state.audioMode === 'voice' && state.voiceUrl) connectMediaElToEq(voiceAudioEl, 'voice');
           applyEqGains();
+          if (typeof drawEqLiveGraphic === 'function') drawEqLiveGraphic();
           document.querySelectorAll('#eqGrid .chip').forEach(c => c.classList.remove('active'));
         });
         const lblEl = document.createElement('span');
-        lblEl.className = 'eq-band-lbl';
+        lblEl.className = 'eq-band-lbl ' + (idx < 3 ? 'zone-bass' : (idx < 6 ? 'zone-mid' : 'zone-treble'));
         lblEl.textContent = lbl;
         wrap.appendChild(inp);
         col.appendChild(valEl);
@@ -5163,7 +5240,7 @@ try {
     if (document.hidden) return;
     const needFx = !!(state.fxOn && !prefersReducedMotion());
     const needViz = !!state.vizOn;
-    if ((needFx || needViz) && _fxRafId === null) {
+    if ((needFx || needViz || state.eqOn) && _fxRafId === null) {
       _fxRafId = requestAnimationFrame(stepFx);
     }
   }
@@ -5179,7 +5256,8 @@ try {
     if (document.hidden) return;
     const needFx = !!(state.fxOn && !prefersReducedMotion());
     const needViz = !!(state.vizOn && (state.isPlaying || state.tunesOn));
-    if (!needFx && !needViz) {
+    const needEqLive = !!(state.eqOn && (state.isPlaying || state.tunesOn) && $('eqLiveCanvas'));
+    if (!needFx && !needViz && !needEqLive) {
       if (_fxWasActive) { fxCtx.clearRect(0, 0, fxCanvas.width, fxCanvas.height); _fxWasActive = false; }
       if (_vizWasActive) { vizCtx.clearRect(0, 0, vizCanvas.width, vizCanvas.height); _vizWasActive = false; }
       return;
@@ -5248,6 +5326,7 @@ try {
       fxCtx.globalAlpha = 1;
     }
     if (needViz) { _vizWasActive = true; drawViz(now); } else if (_vizWasActive) { vizCtx.clearRect(0, 0, vizCanvas.width, vizCanvas.height); _vizWasActive = false; }
+    if (needEqLive) drawEqLiveGraphic();
     _fxRafId = requestAnimationFrame(stepFx);
   }
 
@@ -6148,7 +6227,7 @@ try {
         fd.append('upload_preset', CLD_PRESET);
         const xhr = new XMLHttpRequest();
         xhr.open('POST', `https://api.cloudinary.com/v1_1/${CLD_CLOUD}/${resType}/upload`, true);
-        xhr.timeout = 90000;
+        xhr.timeout = 45000;
         xhr.upload.onprogress = ev => {
           if (ev.lengthComputable && ev.total > 0) {
             const pct = Math.min(99, Math.round((ev.loaded / ev.total) * 100));
@@ -6265,7 +6344,7 @@ try {
     window._cldCoverUrl = null;
     const blob = dataUrlToBlob(dataUrl);
     if (!blob) return;
-    window._coverUploadPromise = uploadToCloudinary(blob, 'cover.jpg').then(u => {
+    window._coverUploadPromise = uploadToCloudinary(blob, 'cover.jpg', pct => _setWaitProgressText(pct)).then(u => {
       if (u && state.coverDataUrl === dataUrl) { window._cldCoverUrl = u; prewarmPosterImage(u, 6000); }
       return u;
     }).finally(() => { window._coverUploadPromise = null; });
@@ -6274,7 +6353,7 @@ try {
   function startBgAudioUpload(file) {
     if (!file || !window.location.href.startsWith('http')) return;
     window._cldAudioUrl = null;
-    window._audioUploadPromise = uploadToCloudinary(file).then(u => {
+    window._audioUploadPromise = uploadToCloudinary(file, undefined, pct => _setWaitProgressText(pct)).then(u => {
       if (u && window._rawAudioFile === file) window._cldAudioUrl = u;
       return u;
     }).finally(() => { window._audioUploadPromise = null; });
@@ -6283,7 +6362,7 @@ try {
   function startBgVoiceUpload(blob) {
     if (!blob || !window.location.href.startsWith('http')) return;
     window._cldVoiceUrl = null;
-    window._voiceUploadPromise = uploadToCloudinary(blob, 'voice.webm').then(u => {
+    window._voiceUploadPromise = uploadToCloudinary(blob, 'voice.webm', pct => _setWaitProgressText(pct)).then(u => {
       if (u && window._rawVoiceBlob === blob) window._cldVoiceUrl = u;
       return u;
     }).finally(() => { window._voiceUploadPromise = null; });
@@ -6407,11 +6486,14 @@ try {
         if (state.audioMode === 'custom' && window._cldAudioUrl) card.sharedAudioUrl = window._cldAudioUrl;
         else if (state.audioMode === 'voice' && window._cldVoiceUrl) card.sharedAudioUrl = window._cldVoiceUrl;
 
+        const _ac = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+        const _fetchTimer = _ac ? setTimeout(() => { try { _ac.abort(); } catch (_) {} }, 30000) : null;
         const res = await fetch('/api/save-card', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ card, media_data, media_url })
-        });
+          body: JSON.stringify({ card, media_data, media_url }),
+          signal: _ac ? _ac.signal : undefined
+        }).finally(() => { if (_fetchTimer) clearTimeout(_fetchTimer); });
         const data = await res.json().catch(() => null);
         window._lastSaveError = (data && data.error) || ('Server error ' + res.status);
         if (data && data.ok && data.url) {
@@ -6591,10 +6673,18 @@ try {
       return !!ok;
     } catch (_) { return false; }
   }
+  function _buildReceiverWaUrl(text) {
+    const raw = String(state.toPhone || ($('inpToPhone') ? $('inpToPhone').value : '') || '').replace(/[^\d]/g, '');
+    let waNum = '';
+    if (raw.length === 10 && /^[6-9]/.test(raw)) waNum = '91' + raw;
+    else if (raw.length >= 11 && raw.length <= 15) waNum = raw;
+    const base = waNum ? ('https://wa.me/' + waNum) : 'https://wa.me/';
+    return base + '?text=' + encodeURIComponent(text);
+  }
   $('btnShareWA').addEventListener('click', () => {
     if (_lastSavedCardUrl) {
       $('shareLinkInput').value = _lastSavedCardUrl;
-      window.location.href = 'https://wa.me/?text=' + encodeURIComponent(buildThreeLine(_lastSavedCardUrl));
+      window.location.href = _buildReceiverWaUrl(buildThreeLine(_lastSavedCardUrl));
       return;
     }
     setShareBtnsBusy(true);
@@ -6602,7 +6692,7 @@ try {
       setShareBtnsBusy(false);
       if (!u) return saveFailed();
       $('shareLinkInput').value = u;
-      window.location.href = 'https://wa.me/?text=' + encodeURIComponent(buildThreeLine(u));
+      window.location.href = _buildReceiverWaUrl(buildThreeLine(u));
     });
   });
   $('btnShareNative').addEventListener('click', () => {
