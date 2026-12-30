@@ -1608,7 +1608,6 @@
   #langBusy { position: fixed; inset: 0; z-index: 99999; display: none; align-items: center; justify-content: center; background: rgba(0,0,0,.45); }
   #langBusy i { width: 42px; height: 42px; border-radius: 50%; border: 4px solid rgba(255,255,255,.3); border-top-color: #fff; animation: langspin .8s linear infinite; }
   @keyframes langspin { to { transform: rotate(360deg); } }
-  .stage-float-controls:has(#btnReadyList) { left: 10px; right: 10px; justify-content: space-between; }
 </style>
 <script>
 try {
@@ -1668,7 +1667,7 @@ try {
   <div class="curtain-from" id="curtainFrom"></div>
   <button type="button" class="curtain-play-btn" id="btnCurtainPlay"><span class="pi"></span><span id="curtainBtnText">Tap to Open</span></button>
   <div class="curtain-sub" id="curtainSub"></div>
-  <div style="position:absolute;right:10px;bottom:6px;font-size:11px;opacity:.5">v23</div>
+  <div style="position:absolute;right:10px;bottom:6px;font-size:11px;opacity:.5">v22</div>
 </div>
 <script>
 (function () {
@@ -1826,7 +1825,6 @@ try {
 
       <div class="stage-float-controls">
         <button class="icon-btn active" id="btnPlayPause" title="Play/Pause">⏸</button>
-        <button type="button" class="icon-btn" id="btnReadyList" title="Ready to Send">📦</button>
       </div>
     </div>
   </div>
@@ -2844,7 +2842,7 @@ try {
 
       <div class="share-pane" id="paneShareSched">
         <div class="promo-desc" data-i18n="schedDesc">Save finished cards here. Tap Send anytime to open WhatsApp directly for that receiver.</div>
-        <input class="sched-input" id="schedRecipient" type="text" placeholder="Note: name, number, time">
+        <input class="sched-input" id="schedRecipient" type="text" placeholder="Note / name (optional)">
         <button type="button" class="share-opt-btn wa" id="btnSaveSchedule" style="width:100%;" data-i18n="saveSched">💾 Save to Ready to Send</button>
         <button type="button" class="mini-reset" id="tabShareNow" style="width:100%; height:30px;">← Share</button>
         <div class="sched-list" id="schedList"></div>
@@ -6211,52 +6209,24 @@ try {
     }
   }
 
-  // One request with real progress; resolves {url} / {ok} or rejects with the server's reason
-  function _cldSend(fd, headers, onPct) {
-    return new Promise((resolve, reject) => {
-      const x = new XMLHttpRequest();
-      x.open('POST', `https://api.cloudinary.com/v1_1/${CLD_CLOUD}/auto/upload`);
-      Object.keys(headers || {}).forEach(k => x.setRequestHeader(k, headers[k]));
-      x.timeout = 180000;
-      if (onPct && x.upload) x.upload.onprogress = e => { if (e.lengthComputable) onPct(e.loaded / e.total); };
-      x.onload = () => {
-        let d = null; try { d = JSON.parse(x.responseText); } catch (_) {}
-        if (x.status >= 200 && x.status < 300 && d) resolve(d);
-        else reject(new Error((d && d.error && d.error.message) || ('Upload error ' + x.status)));
-      };
-      x.onerror = () => reject(new Error('Network error'));
-      x.ontimeout = () => reject(new Error('Network too slow'));
-      x.send(fd);
-    });
-  }
-
-  async function uploadToCloudinary(fileOrBlob, filename, onProg) {
+  async function uploadToCloudinary(fileOrBlob, filename) {
     if (!fileOrBlob) return null;
-    const name = filename || fileOrBlob.name || 'upload.webm';
-    let data;
-    // Send bytes held in memory: Android gallery file references can become unreadable at upload time
-    try { data = new Blob([await fileOrBlob.arrayBuffer()], { type: fileOrBlob.type }); }
-    catch (_) { window._lastUploadError = 'File could not be read. Pick it again using Files / Downloads'; return null; }
-    const size = data.size, CHUNK = 6 * 1024 * 1024;
-    const uid = 'wn' + Date.now() + Math.random().toString(36).slice(2, 8);
-    const report = bytes => { if (onProg) onProg(Math.min(99, Math.round(bytes / size * 100))); };
-    for (let start = 0, res = null; start < size; start += CHUNK) {
-      const end = Math.min(size, start + CHUNK);
-      const headers = size > CHUNK ? { 'X-Unique-Upload-Id': uid, 'Content-Range': `bytes ${start}-${end - 1}/${size}` } : null;
-      for (let attempt = 1; ; attempt++) {
-        const fd = new FormData();
-        fd.append('file', size > CHUNK ? data.slice(start, end) : data, name);
-        fd.append('upload_preset', CLD_PRESET);
-        try { res = await _cldSend(fd, headers, f => report(start + f * (end - start))); break; }
-        catch (e) {
-          window._lastUploadError = e.message;
-          if (attempt >= 3) return null;
-          await new Promise(r => setTimeout(r, 1000 * attempt));
-        }
-      }
-      if (end === size) return (res && res.secure_url) || null;
-    }
-    return null;
+    try {
+      const fd = new FormData();
+      if (fileOrBlob instanceof File) fd.append('file', fileOrBlob);
+      else fd.append('file', fileOrBlob, filename || 'upload.webm');
+      fd.append('upload_preset', CLD_PRESET);
+      const ac = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+      const timer = ac ? setTimeout(() => { try { ac.abort(); } catch (_) {} }, 600000) : null;
+      const res = await fetch(`https://api.cloudinary.com/v1_1/${CLD_CLOUD}/auto/upload`, {
+        method: 'POST',
+        body: fd,
+        signal: ac ? ac.signal : undefined
+      }).finally(() => { if (timer) clearTimeout(timer); });
+      if (!res.ok) return null;
+      const data = await res.json();
+      return (data && data.secure_url) ? data.secure_url : null;
+    } catch (_) { return null; }
   }
 
   function dataUrlToBlob(dataUrl) {
@@ -6389,9 +6359,6 @@ try {
       b.style.pointerEvents = busy ? 'none' : '';
     });
     const wr = $('shareWaitRow');
-    const sp = wr && wr.querySelector('.share-wait-spin');
-    if (sp) sp.style.display = '';
-    if (wr) wr.onclick = null;
     if (wr) wr.classList.toggle('visible', !!busy);
     const wt = $('shareWaitText');
     if (wt) wt.textContent = waitLabel || (state.lang === 'bn' ? 'দয়া করে অপেক্ষা করুন...' : (state.lang === 'hi' ? 'कृपया प्रतीक्षा करें...' : 'Please wait...'));
@@ -6467,7 +6434,6 @@ try {
     const mediaKey = (state.mediaType !== 'none' ? (window._cldMediaUrl || state.mediaUrl || '') : '') + '|' + (hasCov ? (window._cldCoverUrl || (state.coverDataUrl ? state.coverDataUrl.slice(-48) : 'cov')) : 'nocov') + '|' + (state.audioMode || '') + '|' + (state.voiceUrl || '') + '|' + (state.customAudioName || '');
     const sig = JSON.stringify(card) + '|' + mediaKey;
     if (_lastSavedCardUrl && _lastSavedCardSig === sig) return _lastSavedCardUrl;
-    _lastSavedCardUrl = null;
     if (_savingCardPromise) return _savingCardPromise;
     _savingCardPromise = (async () => {
       try {
@@ -6498,7 +6464,7 @@ try {
         }
         if (tasks.length) await Promise.all(tasks);
 
-        if (state.mediaType === 'video' && !media_url) { window._lastSaveError = 'Video upload failed: ' + (window._lastUploadError || 'try again'); return null; }
+        if (state.mediaType === 'video' && !media_url) { window._lastSaveError = 'Video upload failed'; return null; }
         if (state.mediaType === 'photo' && !media_url) media_data = compressPhotoForD1();
         if (useCustomCover && window._cldCoverUrl) card.sharedCoverUrl = window._cldCoverUrl;
         else delete card.sharedCoverUrl;
@@ -6529,23 +6495,8 @@ try {
 
   const saveFailed = () => showToast('Link not created: ' + (window._lastSaveError || 'try again'));
   const shareHead = () => `${state.from.trim() ? `From ${state.from.trim()} → ` : ''}To ${state.to.trim() || tr().defaultTo}`;
-  let _shareSeq = 0;
-  // Saved list only: current draft's buttons stay visible but disabled
-  function openReadyList() {
-    _shareSeq++;
-    stopAllCardPlayback();
-    setShareTab('sched');
-    $('paneShareNow').classList.add('active');
-    $('shareLinkInput').value = '';
-    setShareBtnsBusy(true);
-    $('shareWaitRow').classList.remove('visible');
-    renderSchedules();
-    $('shareModal').classList.add('visible');
-  }
-  $('btnReadyList').addEventListener('click', openReadyList);
   async function prepareShareModalAndSave() {
     stopAllCardPlayback();
-    const seq = ++_shareSeq;
     setShareTab('now');
     $('shareModal').classList.add('visible');
     const input = $('shareLinkInput');
@@ -6553,14 +6504,10 @@ try {
     if (window._mediaUploadPromise && window._mediaUploadPct > 0 && window._mediaUploadPct < 100) _setWaitProgressText(window._mediaUploadPct);
     input.value = state.lang === 'bn' ? 'লোড হচ্ছে...' : (state.lang === 'hi' ? 'लोड हो रहा है...' : 'Loading...');
     const savedUrl = await saveCardToD1().catch(() => null);
-    if (seq !== _shareSeq) return;
     if (!savedUrl) {
-      // Buttons stay disabled; the reason stays on screen and tapping it retries
       input.value = '';
-      const wr = $('shareWaitRow');
-      wr.querySelector('.share-wait-spin').style.display = 'none';
-      $('shareWaitText').textContent = '⚠ ' + (window._lastSaveError || 'Failed') + ' — Tap here to retry';
-      wr.onclick = () => prepareShareModalAndSave();
+      setShareBtnsBusy(false);
+      saveFailed();
       return;
     }
     input.value = savedUrl;
