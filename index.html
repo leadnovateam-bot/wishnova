@@ -1667,7 +1667,7 @@ try {
   <div class="curtain-from" id="curtainFrom"></div>
   <button type="button" class="curtain-play-btn" id="btnCurtainPlay"><span class="pi"></span><span id="curtainBtnText">Tap to Open</span></button>
   <div class="curtain-sub" id="curtainSub"></div>
-  <div style="position:absolute;right:10px;bottom:6px;font-size:11px;opacity:.5">v21</div>
+  <div style="position:absolute;right:10px;bottom:6px;font-size:11px;opacity:.5">v22</div>
 </div>
 <script>
 (function () {
@@ -6217,7 +6217,7 @@ try {
       else fd.append('file', fileOrBlob, filename || 'upload.webm');
       fd.append('upload_preset', CLD_PRESET);
       const ac = (typeof AbortController !== 'undefined') ? new AbortController() : null;
-      const timer = ac ? setTimeout(() => { try { ac.abort(); } catch (_) {} }, 45000) : null;
+      const timer = ac ? setTimeout(() => { try { ac.abort(); } catch (_) {} }, 600000) : null;
       const res = await fetch(`https://api.cloudinary.com/v1_1/${CLD_CLOUD}/auto/upload`, {
         method: 'POST',
         body: fd,
