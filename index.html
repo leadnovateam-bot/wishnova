@@ -6216,13 +6216,10 @@ try {
       if (fileOrBlob instanceof File) fd.append('file', fileOrBlob);
       else fd.append('file', fileOrBlob, filename || 'upload.webm');
       fd.append('upload_preset', CLD_PRESET);
-      const ac = (typeof AbortController !== 'undefined') ? new AbortController() : null;
-      const timer = ac ? setTimeout(() => { try { ac.abort(); } catch (_) {} }, 600000) : null;
       const res = await fetch(`https://api.cloudinary.com/v1_1/${CLD_CLOUD}/auto/upload`, {
         method: 'POST',
-        body: fd,
-        signal: ac ? ac.signal : undefined
-      }).finally(() => { if (timer) clearTimeout(timer); });
+        body: fd
+      });
       if (!res.ok) return null;
       const data = await res.json();
       return (data && data.secure_url) ? data.secure_url : null;
@@ -6297,25 +6294,16 @@ try {
   function startBgMediaUpload(file) {
     if (!file || !window.location.href.startsWith('http')) return;
     window._cldMediaUrl = null;
-    window._mediaUploadPct = 0;
     const isPhoto = file.type && file.type.startsWith('image/');
-    const onProg = pct => {
-      if (window._rawMediaFile === file) {
-        window._mediaUploadPct = pct;
-        _setWaitProgressText(pct);
-      }
-    };
-    const upPromise = isPhoto ? compressPhotoForUpload(file).then(f2 => uploadToCloudinary(f2, 'photo.jpg', onProg)) : uploadToCloudinary(file, undefined, onProg);
-    const job = upPromise.then(u => {
+    const upPromise = isPhoto ? compressPhotoForUpload(file).then(f2 => uploadToCloudinary(f2, 'photo.jpg')) : uploadToCloudinary(file);
+    window._mediaUploadPromise = upPromise.then(u => {
       if (u && window._rawMediaFile === file) {
         window._cldMediaUrl = u;
-        window._mediaUploadPct = 100;
         const pUrl = buildExpectedPosterUrl(u, isPhoto ? 'photo' : 'video', window._cldCoverUrl);
         if (pUrl) prewarmPosterImage(pUrl, 6000);
       }
       return u;
-    }).finally(() => { if (window._mediaUploadPromise === job) window._mediaUploadPromise = null; });
-    window._mediaUploadPromise = job;
+    }).finally(() => { window._mediaUploadPromise = null; });
   }
 
   function startBgCoverUpload(dataUrl) {
@@ -6323,40 +6311,34 @@ try {
     window._cldCoverUrl = null;
     const blob = dataUrlToBlob(dataUrl);
     if (!blob) return;
-    const job = uploadToCloudinary(blob, 'cover.jpg', pct => _setWaitProgressText(pct)).then(u => {
+    window._coverUploadPromise = uploadToCloudinary(blob, 'cover.jpg').then(u => {
       if (u && state.coverDataUrl === dataUrl) { window._cldCoverUrl = u; prewarmPosterImage(u, 6000); }
       return u;
-    }).finally(() => { if (window._coverUploadPromise === job) window._coverUploadPromise = null; });
-    window._coverUploadPromise = job;
+    }).finally(() => { window._coverUploadPromise = null; });
   }
 
   function startBgAudioUpload(file) {
     if (!file || !window.location.href.startsWith('http')) return;
     window._cldAudioUrl = null;
-    const job = uploadToCloudinary(file, undefined, pct => _setWaitProgressText(pct)).then(u => {
+    window._audioUploadPromise = uploadToCloudinary(file).then(u => {
       if (u && window._rawAudioFile === file) window._cldAudioUrl = u;
       return u;
-    }).finally(() => { if (window._audioUploadPromise === job) window._audioUploadPromise = null; });
-    window._audioUploadPromise = job;
+    }).finally(() => { window._audioUploadPromise = null; });
   }
 
   function startBgVoiceUpload(blob) {
     if (!blob || !window.location.href.startsWith('http')) return;
     window._cldVoiceUrl = null;
-    const job = uploadToCloudinary(blob, 'voice.webm', pct => _setWaitProgressText(pct)).then(u => {
+    window._voiceUploadPromise = uploadToCloudinary(blob, 'voice.webm').then(u => {
       if (u && window._rawVoiceBlob === blob) window._cldVoiceUrl = u;
       return u;
-    }).finally(() => { if (window._voiceUploadPromise === job) window._voiceUploadPromise = null; });
-    window._voiceUploadPromise = job;
+    }).finally(() => { window._voiceUploadPromise = null; });
   }
 
   function setShareBtnsBusy(busy, waitLabel) {
     ['btnShareWA', 'btnShareNative', 'tabShareSched', 'btnShareCopy', 'btnSaveSchedule'].forEach(id => {
       const b = $(id);
-      if (!b) return;
-      b.disabled = !!busy;
-      b.style.opacity = busy ? '0.45' : '';
-      b.style.pointerEvents = busy ? 'none' : '';
+      if (b) b.disabled = !!busy;
     });
     const wr = $('shareWaitRow');
     if (wr) wr.classList.toggle('visible', !!busy);
@@ -6454,13 +6436,11 @@ try {
             if (cBlob) tasks.push(uploadToCloudinary(cBlob, 'cover.jpg').then(u => { if (u) window._cldCoverUrl = u; }));
           }
         }
-        if (state.audioMode === 'custom' && !window._cldAudioUrl) {
-          if (window._audioUploadPromise) tasks.push(window._audioUploadPromise);
-          else if (window._rawAudioFile) tasks.push(uploadToCloudinary(window._rawAudioFile).then(u => { if (u) window._cldAudioUrl = u; }));
+        if (state.audioMode === 'custom' && !window._cldAudioUrl && window._rawAudioFile) {
+          tasks.push(uploadToCloudinary(window._rawAudioFile).then(u => { if (u) window._cldAudioUrl = u; }));
         }
-        if (state.audioMode === 'voice' && !window._cldVoiceUrl) {
-          if (window._voiceUploadPromise) tasks.push(window._voiceUploadPromise);
-          else if (window._rawVoiceBlob) tasks.push(uploadToCloudinary(window._rawVoiceBlob, 'voice.webm').then(u => { if (u) window._cldVoiceUrl = u; }));
+        if (state.audioMode === 'voice' && !window._cldVoiceUrl && window._rawVoiceBlob) {
+          tasks.push(uploadToCloudinary(window._rawVoiceBlob, 'voice.webm').then(u => { if (u) window._cldVoiceUrl = u; }));
         }
         if (tasks.length) await Promise.all(tasks);
 
@@ -6471,14 +6451,11 @@ try {
         if (state.audioMode === 'custom' && window._cldAudioUrl) card.sharedAudioUrl = window._cldAudioUrl;
         else if (state.audioMode === 'voice' && window._cldVoiceUrl) card.sharedAudioUrl = window._cldVoiceUrl;
 
-        const _ac = (typeof AbortController !== 'undefined') ? new AbortController() : null;
-        const _fetchTimer = _ac ? setTimeout(() => { try { _ac.abort(); } catch (_) {} }, 30000) : null;
         const res = await fetch('/api/save-card', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ card, media_data, media_url }),
-          signal: _ac ? _ac.signal : undefined
-        }).finally(() => { if (_fetchTimer) clearTimeout(_fetchTimer); });
+          body: JSON.stringify({ card, media_data, media_url })
+        });
         const data = await res.json().catch(() => null);
         window._lastSaveError = (data && data.error) || ('Server error ' + res.status);
         if (data && data.ok && data.url) {
@@ -6501,9 +6478,8 @@ try {
     $('shareModal').classList.add('visible');
     const input = $('shareLinkInput');
     setShareBtnsBusy(true);
-    if (window._mediaUploadPromise && window._mediaUploadPct > 0 && window._mediaUploadPct < 100) _setWaitProgressText(window._mediaUploadPct);
     input.value = state.lang === 'bn' ? 'লোড হচ্ছে...' : (state.lang === 'hi' ? 'लोड हो रहा है...' : 'Loading...');
-    const savedUrl = await saveCardToD1().catch(() => null);
+    const savedUrl = await saveCardToD1();
     if (!savedUrl) {
       input.value = '';
       setShareBtnsBusy(false);
@@ -6511,14 +6487,14 @@ try {
       return;
     }
     input.value = savedUrl;
-    setShareBtnsBusy(false);
     const pUrl = buildExpectedPosterUrl(window._cldMediaUrl, state.mediaType, window._cldCoverUrl);
     if (pUrl) {
-      prewarmPosterImage(pUrl, 5000);
+      await prewarmPosterImage(pUrl, 4500);
     } else if (state.mediaType === 'photo' && savedUrl.includes('?card=')) {
       const cid = savedUrl.split('?card=')[1].split('&')[0];
-      prewarmPosterImage(window.location.origin + '/api/poster/' + cid, 4000);
+      await prewarmPosterImage(window.location.origin + '/api/poster/' + cid, 3000);
     }
+    setShareBtnsBusy(false);
   }
 
   function getShareUrl() {
